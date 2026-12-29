@@ -118,7 +118,7 @@ function goTo(line, col) { showPane('code'); editor.goTo(line, col); }
 // ---------- preview, open effects, device ----------
 const preview = new PreviewPanel({ settings: store.settings, saveSettings: changes => store.saveSettings(changes), docChanged, valuesChanged: () => device.valuesChanged(preview.effect?.name), goToLine: goTo,
 	works(effect) { store.starting = null; device.works(effect); }, stops() { store.starting = null; } }, palettes);
-const docs = new Documents({ store, editor, examples, readModule, layout: () => ({ ...preview.layout, map: 0 }), onOpen() { assist.close(); result = null; compileSoon.cancel(); compileNow(); } });
+const docs = new Documents({ store, editor, examples, readModule, layout: () => preview.layout, onOpen() { assist.close(); result = null; compileSoon.cancel(); compileNow(); } });
 const device = new DevicePanel({
 	settings: store.settings, saveSettings: changes => store.saveSettings(changes), readModule,
 	openDoc: () => docs.active, useSize: size => preview.useSize(size),

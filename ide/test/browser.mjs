@@ -260,6 +260,30 @@ const tests = {
 		await page.click('#layStrip');
 		await addEmpty();
 		equal(await page.eval(layout), [false, '48', '24', '29', '0'], 'after a strip');
+		// only the size is taken over: the metadata still decides the rest when the page is opened again
+		const reopen = async meta => {
+			await setText(page, effect('  SEGMENT.fill(GREEN);', meta));
+			await page.until(`${active} === '${meta.split('@')[0]}' && ${isRunning}`);
+			await page.reload();
+			await page.until(`${active} === '${meta.split('@')[0]}' && ${isRunning}`);
+			return page.eval(layout);
+		};
+		equal(await reopen('Size C@;;;2'), [true, '48', '24', '29', '0'], 'needs a matrix');
+		equal(await reopen('Size D@;;;1;m12=2'), [false, '48', '24', '29', '2'], 'mapping');
+		// the open effect has an error and was not shown since the page was opened
+		await page.click('#layMatrix');
+		await newTab(page, effect('  SEGMENT.fill(BLUE);', 'Size E@;;;12'));
+		await page.until(`${active} === 'Size E' && ${isRunning}`);
+		await page.click('#layStrip');
+		await setText(page, 'error');
+		await page.until(`${problems}.length > 0`);
+		await page.eval(`[...document.querySelectorAll('#tabs [role=tab]')].find(e => e.textContent === 'Size D').click()`);
+		await page.until(`${active} === 'Size D' && ${isRunning} && document.getElementById('layMatrix').checked`);
+		await page.eval(`[...document.querySelectorAll('#tabs [role=tab]')].find(e => e.textContent === 'Size E').click()`);
+		await page.reload();
+		await page.until(`${problems}.length > 0`);
+		await addEmpty();
+		equal(await page.eval(layout), [false, '48', '24', '29', '0'], 'after an effect with an error');
 		await page.click('#layMatrix');
 		for (const id of ['layWidth', 'layHeight']) await set(id, 16);
 	},

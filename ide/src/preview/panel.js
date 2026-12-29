@@ -38,7 +38,7 @@ export class PreviewPanel {
 		this.effect = effect;
 		this.doc = doc;
 		this.controls.show(effect.info, isNew ? doc.values : undefined);
-		if (isNew) this.#setLayout(doc.layout || this.#suggestedLayout(), false); else this.#showLayout();
+		if (isNew) this.#setLayout(doc.layout?.map === undefined ? this.#suggestedLayout(doc.layout) : doc.layout, false); else this.#showLayout();
 		gId('soundRow').hidden = !this.#usesSound;
 		if (sameCode && this.player.state !== 'stopped') return;
 		this.changedAt = since;
@@ -129,9 +129,11 @@ export class PreviewPanel {
 
 	// ---- LED layout ----
 	get #geometry() { return { ...this.size, map1D2D: this.layout.is2D && !this.effect?.info.flags.d2 ? this.layout.map : 0 }; }
-	#suggestedLayout() {
-		const { flags: { d1, d2 }, defaults } = this.effect.info;
-		return { map: +(defaults.m12 ?? 0), is2D: d1 && d2 ? this.layout.is2D : d2 };
+	// inherited: layout of the effect that was open before a new one was started
+	#suggestedLayout(inherited) {
+		const { flags: { d1, d2 }, defaults } = this.effect.info, map = +(defaults.m12 ?? 0);
+		if (inherited) return { ...inherited, map, is2D: inherited.is2D || d2 && !d1 };
+		return { map, is2D: d1 && d2 ? this.layout.is2D : d2 };
 	}
 	#setLayout(changes, byUser = true) {
 		this.layout = cleanLayout({ ...this.layout, ...changes });

@@ -18,7 +18,7 @@ const nameIn = text => /_data_FX_MODE_\w{1,60}\s{0,9}\[\s{0,9}\][^="]{0,60}=\s{0
 export class Documents {
 	// onOpen(): another effect is shown
 	// readModule(wasm) -> { source, meta }
-	// layout() -> LED layout of the preview, for new effects
+	// layout() -> LED layout that the preview shows
 	constructor({ store, editor, examples, readModule, onOpen, layout }) {
 		Object.assign(this, { store, editor, examples, readModule, onOpen, layout });
 		this.active = null;
@@ -67,9 +67,9 @@ export class Documents {
 		if (old?.example && extra.example && old.text === old.fresh) { this.store.forget(old.id); this.show(); }
 		return doc;
 	}
-	// Starts from scratch, on the LEDs that the preview shows now
+	// Starts from scratch, on the same LEDs as the open effect. Without "map" the layout does not count as chosen by the user, see PreviewPanel.show()
 	addEmpty() {
-		const layout = this.layout(), unused = this.store.docs.find(x => x.text === EMPTY);
+		const { map, ...layout } = this.active?.layout || this.layout(), unused = this.store.docs.find(x => x.text === EMPTY);
 		if (unused && unused !== this.active) { unused.layout = layout; this.store.save(unused); }   // add() opens this one again
 		this.add(EMPTY, { layout });
 	}
