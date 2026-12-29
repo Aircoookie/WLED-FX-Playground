@@ -20,7 +20,7 @@ const SYSTEM = ['bri', 'paletteBlend', 'soundSim', 'frametime', 'localTime'];
 const MORE_MEMORY = { reason: 'more memory' };               // thrown by alloc() to leave the effect
 
 // Endless loops: the effect calls tick() after STEPS loop iterations and function calls. It is stopped after so many of them that the device
-// (80 ms, 240 MHz) would have stopped it before, or if a frame takes this many milliseconds because of slow drawing functions.
+// (120 ms, 240 MHz) would have stopped it before, or if a frame takes this many milliseconds because of slow drawing functions.
 const STEPS = 256, MAX_TICKS = 10e6 / STEPS, MAX_MS = 1000;
 const SLOW = ['fill', 'fade', 'ftb', 'fts', 'blur', 'blur2d', 'movex', 'movey', 'circle', 'line'];   // with many LEDs, so look at the clock after each of them
 const MAX_ROUNDS = 32;                                        // starts of one frame, the same number as on the device (wfx_host.cpp)

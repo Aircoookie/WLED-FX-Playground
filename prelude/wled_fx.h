@@ -447,13 +447,40 @@ WFX_FN int8_t lerp8by8(uint8_t a, uint8_t b, uint8_t frac) { return a + ((((int3
 WFX_FN int16_t lerp16by8(uint16_t a, uint16_t b, uint8_t frac) { return a + ((((int32_t)b - (int32_t)a) * ((int32_t)frac + 1)) >> 8); }
 #ifndef __clang__
 // 64-bit arithmetic for wfxc: the device has no 64-bit instructions. Compiled only if an effect uses it.
+// (high * 2^32 + low) / b for high < b and b >= 2^31: two digits of 16 bits, each estimated with the upper half of b and then corrected
+// (Knuth, The Art of Computer Programming, volume 2, 4.3.1, algorithm D)
+WFX_FN uint32_t wfxDivDigits(uint32_t high, uint32_t low, uint32_t b) {
+  uint32_t bHigh = b >> 16, bLow = b & 0xFFFF, next = low >> 16;
+  uint32_t q1 = high / bHigh, rest = high - q1 * bHigh;
+  while (q1 > 0xFFFF || q1 * bLow > ((rest << 16) | next)) {  // at most twice
+    q1--; rest += bHigh;
+    if (rest > 0xFFFF) break;
+  }
+  high = ((high << 16) | next) - q1 * b;
+  next = low & 0xFFFF;
+  uint32_t q0 = high / bHigh;
+  rest = high - q0 * bHigh;
+  while (q0 > 0xFFFF || q0 * bLow > ((rest << 16) | next)) {
+    q0--; rest += bHigh;
+    if (rest > 0xFFFF) break;
+  }
+  return (q1 << 16) + q0;
+}
+// number of zero bits above the highest one, v > 0
+WFX_FN int wfxLeadingZeros(uint32_t v) {
+  int n = 0;
+  if (v <= 0xFFFF) { n = 16; v <<= 16; }
+  if (v <= 0xFFFFFF) { n += 8; v <<= 8; }
+  if (v <= 0xFFFFFFF) { n += 4; v <<= 4; }
+  if (v <= 0x3FFFFFFF) { n += 2; v <<= 2; }
+  return v >> 31 ? n : n + 1;
+}
 WFX_FN uint64_t wfxDivU64(uint64_t a, uint64_t b, bool remainder) {
   uint32_t ah = a >> 32, al = a, bh = b >> 32, bl = b;
   if ((ah | bh) == 0) return remainder ? al % bl : al / bl;
-  uint32_t qh = ah, ql = al, rh = 0, rl = 0;
-  int bits = 64;
   if (bh == 0) {
-    uint32_t high = ah / bl, rest = ah % bl;
+    uint32_t high = 0, rest = ah;
+    if (ah >= bl) { high = ah / bl; rest = ah - high * bl; }
     if (bl <= 0xFFFF) {  // two divisions with 16 bits each
       uint32_t t = (rest << 16) | (al >> 16);
       uint32_t q1 = t / bl;
@@ -461,21 +488,20 @@ WFX_FN uint64_t wfxDivU64(uint64_t a, uint64_t b, bool remainder) {
       if (remainder) return t % bl;
       return ((uint64_t)high << 32) | ((q1 << 16) + t / bl);
     }
-    rl = rest; qh = al; ql = high; bits = 32;  // the upper half is known: ql collects the lower half behind it
+    int n = wfxLeadingZeros(bl);
+    uint32_t q = wfxDivDigits(n ? (rest << n) | (al >> (32 - n)) : rest, al << n, bl << n);
+    if (remainder) return al - q * bl;
+    return ((uint64_t)high << 32) | q;
   }
-  for (; bits; bits--) {
-    bool carry = rh >> 31;
-    rh = (rh << 1) | (rl >> 31);
-    rl = (rl << 1) | (qh >> 31);
-    qh = (qh << 1) | (ql >> 31);
-    ql <<= 1;
-    if (carry || rh > bh || (rh == bh && rl >= bl)) {
-      rh = rh - bh - (rl < bl ? 1 : 0);
-      rl -= bl;
-      ql |= 1;
-    }
-  }
-  return remainder ? ((uint64_t)rh << 32) | rl : ((uint64_t)qh << 32) | ql;
+  // The quotient has at most 32 bits. Estimated with the upper 32 bits of b, it is right or too large by one; made smaller by one before, right or too small by one
+  int n = wfxLeadingZeros(bh);
+  uint32_t top = n ? (bh << n) | (bl >> (32 - n)) : bh;
+  uint32_t q = wfxDivDigits(ah >> 1, (ah << 31) | (al >> 1), top) >> (31 - n);
+  if (q) q--;
+  uint64_t rest = a - b * q;
+  if (rest >= b) { q++; rest -= b; }
+  if (remainder) return rest;
+  return q;
 }
 WFX_FN int64_t wfxDivS64(int64_t a, int64_t b, bool remainder) {
   uint64_t q = wfxDivU64(a < 0 ? -(uint64_t)a : (uint64_t)a, b < 0 ? -(uint64_t)b : (uint64_t)b, remainder);

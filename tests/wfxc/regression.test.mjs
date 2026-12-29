@@ -36,6 +36,25 @@ for (const [name, text] of Object.entries(CASES)) test(name, async () => {
   assert.equal(difference(record(own.wasm, { frames: 3 }), record(reference.wasm, { frames: 3 })), null);
 });
 
+// ---- 64-bit division: the compiler brings its own, compared with BigInt ----
+test('64-bit division and remainder', () => {
+  const source = out + `static void show(int i, uint64_t v) { out(i, v >> 32); out(i, v); }
+void mode_t() { uint64_t a = ((uint64_t)SEGCOLOR(0) << 32) | SEGCOLOR(1), b = ((uint64_t)SEGENV.step << 32) | SEGCOLOR(2); show(0, a / b); show(1, a % b); show(2, (int64_t)a / (int64_t)b); show(3, (int64_t)a % (int64_t)b); }`;
+  const own = compile(source); assert.ok(own.ok, JSON.stringify(own.diagnostics[0]));
+  const module = new WebAssembly.Module(own.wasm), edges = [0n, 1n, 2n, 3n, 0x7FFFn, 0xFFFFn, 0x10000n, 0x10001n, 0x7FFFFFFFn, 0x80000000n, 0x80000001n, 0xFFFF0000n, 0xFFFFFFFFn];
+  const pairs = [], mask = (1n << 64n) - 1n;
+  for (const ah of edges) for (const al of edges) for (const bh of edges) for (const bl of edges) pairs.push([(ah << 32n) | al, (bh << 32n) | bl]);
+  let seed = 1; const random = () => { seed = Math.imul(seed ^ (seed >>> 15), 0x2C1B3C6D) + 0x9E3779B9 | 0; return BigInt((seed ^ (seed >>> 13)) >>> 0); };
+  for (let i = 0; i < 30000; i++) { const a = ((random() << 32n) | random()) >> (random() & 63n), b = ((random() << 32n) | random()) >> (random() & 63n); pairs.push([a, b]); if (b) pairs.push([(a / b * b) & mask, b], [((a / b * b) - 1n) & mask, b]); }
+  for (const [a, b] of pairs) {
+    if (!b) continue;
+    const low = (v) => Number(v & 0xFFFFFFFFn), sa = BigInt.asIntN(64, a), sb = BigInt.asIntN(64, b), u = (v) => BigInt.asUintN(64, v);
+    const log = record(module, { context: { colors: [low(a >> 32n), low(a), low(b)], step: low(b >> 32n) } }).log.filter((x) => x.startsWith('spc(')).map((x) => BigInt(Number(x.slice(4, -1).split(',')[1]) >>> 0));
+    const got = [0, 2, 4, 6].map((i) => (log[i] << 32n) | log[i + 1]);
+    assert.deepEqual(got, [a / b, a % b, u(sa / sb), u(sa % sb)], `${a} / ${b}`);
+  }
+});
+
 // ---- where the ESP32 decides and clang does something else ----
 const values = (text) => { const r = compile(out + text); assert.ok(r.ok, JSON.stringify(r.diagnostics[0])); return record(r.wasm).log.filter((x) => x.startsWith('spc(')).map((x) => Number(x.slice(4, -1).split(',')[1]) >>> 0); };
 test('float to unsigned like the ESP32: negative numbers as if they were signed', () => {
