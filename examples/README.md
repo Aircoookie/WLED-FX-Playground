@@ -20,7 +20,45 @@ Eleven custom effects to try, change and learn from. They do more than the short
 
 The pictures come from the simulator and are brightened. The line below a matrix is the same effect on a strip with 64 LEDs. GEQ Aurora plays to an artificial beat.
 
-**Time per frame** on an ESP32-S3 with a 64×64 matrix, default sliders, interpreter: Fireflies 1.1 ms, Elastic Collisions 1.5, Ring Clock 1.7, Rush Hour 2.5, Firework Frenzy 4.5, Thunderstorm 7.0, Stickbug 7.2, Model Railway about 8, Pond 26 and GEQ Aurora 31. WLED aims at 24 ms or less, so at this size Pond runs with about 27 instead of 42 frames per second and GEQ Aurora with about 24. With machine code, GEQ Aurora takes about 8 ms on the S3. On a short strip (60 LEDs), the balls of Elastic Collisions make many LEDs flicker quickly. Fewer balls look calmer. Campfire Planet was measured on a classic ESP32 with an 18×20 matrix instead: 7.4 ms, or 13.3 ms with the slider for trees at its maximum. The other effects were only measured on the S3, and the strip versions were only tried in the simulator.
+**Speed.** WLED aims at 42 frames per second, so an effect should take less than 24 ms per frame. All values are for default sliders, measured on one board of each type.
+
+Time per frame in ms:
+
+| 64×64, interpreter | C3 | C5 | C6 | ESP32 | ESP32 with PSRAM | S3 |
+|---|---|---|---|---|---|---|
+| GEQ Aurora | 58 | 65 | 53 | 44 | 42 | 31 to 36 |
+| Pond | 55 | 63 | 51 | 46 | 51 | 26 |
+| Campfire Planet | 57 | 59 | 51 | 34 | 36 | 25 |
+| Model Railway | 22 | 23 | 20 | too little memory | 17 | 9.7 |
+| Stickbug | 20 | 17 | 17 | 12 | 9.3 | 6.8 |
+| Thunderstorm | 17 | 15 | 15 | 12 | 8.8 | 7.0 |
+| Rush Hour | 13 | 9.4 | 10 | 5.4 | 3.5 | 2.6 |
+| Firework Frenzy | 6.9 | 10 | 9.9 | 7.6 | 8.3 | 4.0 |
+| Elastic Collisions | 5.7 | 5.3 | 5.1 | 3.6 | 3.6 | 1.5 |
+| Fireflies | 4.2 | 4.3 | 4.3 | 2.8 | 1.6 | 1.1 |
+
+- With machine code, GEQ Aurora takes about 8 ms on the S3 at 64×64.
+- The C3 stays below 27 frames per second at this size, even with a plain color. It has only four parallel outputs, so each of them had to drive 1024 LEDs.
+- At 32×32, the C3 and C6 reach at least 34 frames per second with all of these effects (Model Railway was not tried). At 64×32, the ESP32 reaches at least 24 and the C5 at least 18.
+
+Frames per second on a larger matrix:
+
+| 128×64 | S3, machine code | S3, interpreter | ESP32 with PSRAM, interpreter |
+|---|---|---|---|
+| GEQ Aurora | 26 | 11 | 9 |
+| Pond | 28 | 13 | stopped, too slow |
+| Campfire Planet | 34 | 18 | 12 |
+| Stickbug | 43 | 43 | 34 |
+| Thunderstorm | 38 | 34 | 29 |
+| Rush Hour | 43 | 43 | 43 |
+| Firework Frenzy | 43 | 43 | 36 |
+| Elastic Collisions | 42 | 43 | 43 |
+| Fireflies | 43 | 43 | 42 |
+
+- WLED allows at most 4096 LEDs on C3, C5 and C6. An ESP32 without PSRAM has too little memory left for custom effects at 128×64.
+- The ESP32 with PSRAM calculated the whole matrix (also at 64×64), but only sent data to 370 LEDs. With all LEDs connected, its frame rate would be lower.
+
+**On strips:** with 30 LEDs, the strip versions took 2 ms or less on a C5 and a C6. On a short strip (60 LEDs), the balls of Elastic Collisions make many LEDs flicker quickly. Fewer balls look calmer. Ring Clock takes 1.7 ms on an S3 with 4096 LEDs. Campfire Planet takes 7.4 ms on an ESP32 with an 18×20 matrix, or 13.3 ms with the slider for trees at its maximum.
 
 Campfire Planet is unofficial Fan Content under the [Mobius Digital Fan Content Policy](https://www.mobiusdigitalgames.com/fan-content-policy.html), neither approved nor endorsed by Mobius Digital. The complete note is at the top of its file.
 

@@ -11,7 +11,8 @@ All builds are WLED's normal ones of https://github.com/wled/WLED/pull/6143 (com
 | `firmware/esp32dev_interpreter.bin` | ESP32, 4 MB | interpreter | `norm_esp32_int` |
 | `firmware/esp32dev_compiler.bin` | ESP32, 4 MB | machine code | `norm_esp32_jit` |
 | `firmware/esp32c3dev_interpreter.bin` | ESP32-C3, 4 MB, flash mode DIO | interpreter | `norm_c3_int` |
-| `firmware/esp32c6dev_4MB_interpreter.bin` | ESP32-C6, 4 MB. Built, never run on a board | interpreter | `norm_c6_int` |
+| `firmware/esp32c6dev_4MB_interpreter.bin` | ESP32-C6, 4 MB | interpreter | `norm_c6_int` |
+| `firmware/esp32c5dev_8MB_qspi_interpreter.bin` | ESP32-C5, 8 MB flash, quad PSRAM. Experimental like WLED's own C5 builds, tested on one board | interpreter | `norm_c5_int` |
 | `firmware/esp32s3_8MB_opi_interpreter.bin` | ESP32-S3 with 8 MB flash or more and octal PSRAM, for LED strips and matrices made of them. Built, never run on a board | interpreter | `norm_s3w_int` |
 | `firmware/esp32s3_8MB_opi_hub75_interpreter.bin` | ESP32-S3, 8 MB flash, octal PSRAM, HUB75 matrix (tested on a Seeed XIAO ESP32-S3 without a panel) | interpreter | `norm_s3m_int` |
 | `firmware/esp32s3_8MB_opi_hub75_compiler.bin` | the same | machine code | `norm_s3m_jit` |

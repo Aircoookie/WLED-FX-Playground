@@ -29,7 +29,8 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
    | ESP32-S3, 8 MB flash or more, octal PSRAM, LED strips (never run on a board) | `esp32s3_8MB_opi_interpreter.bin` |
    | ESP32-S3, 8 MB flash, octal PSRAM, HUB75 matrix | `esp32s3_8MB_opi_hub75_interpreter.bin` |
    | ESP32-S3, 16 MB flash, octal PSRAM, HUB75 matrix | `esp32s3_16MB_opi_hub75_interpreter.bin` |
-   | ESP32-C6, 4 MB (never run on a board) | `esp32c6dev_4MB_interpreter.bin` |
+   | ESP32-C6, 4 MB | `esp32c6dev_4MB_interpreter.bin` |
+   | ESP32-C5, 8 MB flash, with PSRAM (experimental) | `esp32c5dev_8MB_qspi_interpreter.bin` |
 
    The `_compiler.bin` files for ESP32 and S3 use machine code instead. They are faster but more experimental.
 2. Upload the editor page [`editor/fxedit.htm.gz`](editor/fxedit.htm.gz) at `http://<address>/edit`.
@@ -64,7 +65,7 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
 ## Limitations
 
 - **Effects that don't compile:** Chase, Chase Rainbow, Chase Rainbow White, Chase Random, Morse Code, Scrolling Text and Copy Segment use parts of WLED that custom effects can't reach. Image is not supported either.
-- **Chips:** tested on two ESP32, one C3 and two S3 boards. S2, C5, C6 and P4 have never run on real chips. ESP8266 is not supported.
+- **Chips:** tested on two ESP32, one C3, one C5, one C6 and two S3 boards. S2 and P4 have never run on real chips. WLED itself still calls its C5 builds experimental. ESP8266 is not supported.
 - **Size:** an effect can have up to 32 kB of compiled code (64 kB with its source text) and use 64 kB of memory. Two very large effects don't fit on a C3 at the same time.
 - **Uploading** only works if the editor is opened from the device itself. WLED refuses uploads from a local file or an internet page.
 - **Browsers:** tested with Chrome, Firefox and WebKit on a PC, not with Safari or on real phones.
