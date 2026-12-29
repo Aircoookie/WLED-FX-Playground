@@ -34,7 +34,7 @@ Install a file at `http://<address>/update`. If WLED says that the release name 
 | `device/custom_fx/` | the usermod |
 | `jit/` | the compiler from WebAssembly to machine code with its tests (`device/custom_fx/` contains the same sources) |
 | `security-review/` | prompt for an independent review of the code that runs on the chip, notes for the reviewer, `prepare.sh` makes the folder for it |
-| `patches/` | `wled.patch`: the change in the WLED core (28 lines added, 11 removed). `wled-ui.patch`: optional changes in WLED's web page and version, see [below](#custom-effects-in-wleds-web-page). `wled-measuring.patch`, `measuring/`: only for measuring builds. |
+| `patches/` | `wled.patch`: the change in the WLED core (35 lines added, 11 removed). `wled-ui.patch`: optional changes in WLED's web page and version, see [below](#custom-effects-in-wleds-web-page). `wled-measuring.patch`, `measuring/`: only for measuring builds. |
 | `platformio_override.ini` | the build environments that were used |
 | `package.json`, `tools.mjs` | packages for building and testing, and where the scripts look for them |
 | `tests/` | the 219 built-in effects as single files, reference pictures, tests. |
@@ -75,7 +75,17 @@ Only after a change in `wfxc/src`, `prelude/`, `host/`, `abi.mjs` or `device/cus
 
 - adds the button "Custom FX" (▷) next to "Palettes". It opens the editor and is only visible if the device has the file `fxedit.htm` or `fxedit.htm.gz`
 - marks custom effects with ▷ in the effect list, and adds ▷ to the filters. The names come from `/wfx`, so other effects from usermods get no mark
+- shows a message when a custom effect stops or cannot be used (errors 40 to 46, see [SPEC.md](SPEC.md), section 6)
 - changes the version to `17.0.0-devV5fxpl`. WLED's page therefore treats it as an upgrade: it asks whether to report it, or follows the choice that was stored before
+
+### Changing the interface between effects and WLED
+
+Stored effects keep the version of the interface they were made for. So that they keep working, or at least are refused with a useful message:
+
+- Changes inside WLED need nothing. If the signature of a WLED function changes, adapt its wrapper in `wfx_host.cpp`.
+- Only add to the tables in `abi.mjs`. A function with another meaning or a new operation gets a new name. A new field of the context block needs a function, too, because an older WLED does not notice that an effect uses a field it does not fill.
+- After every change of these tables raise `ABI_VERSION` in `abi.mjs` and `WFX_ABI` in `wfx_host.h`. `npm test` notices if that was forgotten.
+- If old effects would run but do something wrong, raise `OLDEST_ABI` and `WFX_OLDEST_ABI` as well. The device then refuses them, and the editor offers "Update" for each: it compiles the stored text again. If a function is missing or different, that is only known after the effect was shown once.
 
 ## Tests
 

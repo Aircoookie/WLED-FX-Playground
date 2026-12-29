@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { parse, helpText } from './args.mjs';
-import { diagnosticLines, summary, renderText, previewText, listText } from './format.mjs';
+import { diagnosticLines, summary, renderText, previewText, refusedText, listText } from './format.mjs';
 import { UserError, EXIT, fail } from '../errors.mjs';
 import { isModule, readModule } from '../engine/module.mjs';
 import { localName } from '../device/device.mjs';
@@ -62,7 +62,7 @@ const commands = {
 
 	async install({ workshop, args: [path], options }) {
 		const result = await workshop.install(readEffect(path), { device: options.device, file: options.name, overwrite: options.overwrite, allowFlashing: options['allow-flashing'], embedSource: !options['no-source'] });
-		const text = result.ok ? `"${result.name}" is stored on ${result.device} as ${result.file} (${result.bytes} bytes)${result.warning ? `\nwarning: ${result.warning}` : ''}${result.backup ? `\nthe old version was copied to ${result.backup}` : ''}` : `${result.device} refused "${result.name}": ${result.refused ?? result.onDevice.state}`;
+		const text = result.ok ? `"${result.name}" is stored on ${result.device} as ${result.file} (${result.bytes} bytes)${result.warning ? `\nwarning: ${result.warning}` : ''}${result.backup ? `\nthe old version was copied to ${result.backup}` : ''}` : refusedText(result);
 		return { json: result, text, exit: exitForDevice(result) };
 	},
 

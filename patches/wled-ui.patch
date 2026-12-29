@@ -83,7 +83,7 @@ index 6b7853fe3..f1501a98e 100644
  			</div>
  			<div id="fxlist" class="list">
 diff --git a/wled00/data/index.js b/wled00/data/index.js
-index 11549b74e..542861ac5 100644
+index 11549b74e..104113162 100644
 --- a/wled00/data/index.js
 +++ b/wled00/data/index.js
 @@ -18,6 +18,7 @@ var tr = 7;
@@ -150,6 +150,34 @@ index 11549b74e..542861ac5 100644
  		html += generateListItemHtml('fx',name,nm,'setFX','',fd,ef["id"]); // the tooltip shows the effect index
  	}
  
+@@ -1549,6 +1578,27 @@ function readState(s,command=false)
+ //			case 37:
+ //				errstr = "no memory for LEDs buffer.";
+ //		  break;
++			case 40:
++				errstr = "Frame render timeout, effect too slow.";
++				break;
++			case 41:
++				errstr = "This effect was made for an older version of WLED, please update it in the FX Playground.";
++				break;
++			case 42:
++				errstr = "This effect was made for a newer version of WLED, please update WLED.";
++				break;
++			case 43:
++				errstr = "Not enough RAM for this effect.";
++				break;
++			case 44:
++				errstr = "Effect stopped, there is a mistake in its code.";
++				break;
++			case 45:
++				errstr = "Effect turned off, WLED crashed while it was running.";
++				break;
++			case 46:
++				errstr = "Effect file is damaged or not supported.";
++				break;
+ 			case 90:
+ 				errstr = "Unexpected Restart.";
+ 		  break;
 diff --git a/wled00/wled_metadata.cpp b/wled00/wled_metadata.cpp
 index ebd88b056..bafb99fee 100644
 --- a/wled00/wled_metadata.cpp

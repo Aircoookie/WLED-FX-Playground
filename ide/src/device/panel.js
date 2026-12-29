@@ -1,6 +1,6 @@
 // The "Device" part of the page: connect, try, save, list of effects, measured times, live view
 import { el, gId, toast, debounce, slug, plural, sameBytes, textLeftOut } from '../util.js';
-import { Device, cleanAddress, statusText, isStopped } from './client.js';
+import { Device, cleanAddress, statusText, isStopped, isOutdated } from './client.js';
 import { LedCanvas } from '../preview/leds.js';
 import { lineOf } from '../preview/player.js';
 import { ask } from '../dialogs.js';
@@ -12,7 +12,7 @@ const reason = e => e instanceof TypeError || e instanceof RangeError ? 'The dev
 export class DevicePanel {
 	// app: { settings, saveSettings(), openDoc() -> open effect, currentModule(embedSource) -> { wasm, name, lineMap } of the open effect,
 	//        working() -> { wasm, name, lineMap } or null if the preview shows no picture, readModule(wasm) -> { source }, values() -> segment settings,
-	//        openSource(text, name) -> open effect, useSize({ is2D, width, height }) }
+	//        compile(text, options), openSource(text, name) -> open effect, useSize({ is2D, width, height }) }
 	constructor(app) {
 		this.app = app;
 		this.device = null;
@@ -205,16 +205,16 @@ export class DevicePanel {
 		const device = this.#connected, list = await device.effects();
 		if (device !== this.device) return;
 		this.list = list;
-		const shape = JSON.stringify(this.list.fx.map(f => [f.id, f.name, f.file, f.saved]));
+		const shape = JSON.stringify(this.list.fx.map(f => [f.id, f.name, f.file, f.saved, isOutdated(f.status)]));
 		if (shape !== this.shape) { this.shape = shape; this.#buildList(); }
 		for (const f of this.list.fx) {
-			const row = this.rows.get(f.id), problem = statusText(f.status);
+			const row = this.rows.get(f.id), problem = statusText(f.status, f);
 			if (!row) continue;
-			row.time.textContent = isStopped(f.status) ? 'stopped' : problem ? 'no memory' : f.runs ? `${(f.avg / 1000).toFixed(2)} ms` : '-';
+			row.time.textContent = isOutdated(f.status) ? 'outdated' : isStopped(f.status) ? 'stopped' : problem ? 'no memory' : f.runs ? `${(f.avg / 1000).toFixed(2)} ms` : '-';
 			row.time.className = problem ? 'bad' : '';
 			row.time.title = problem || 'time per frame, measured on the device';
 		}
-		const mine = this.list.fx.find(f => f.name === this.sentName), problem = mine && statusText(mine.status);
+		const mine = this.list.fx.find(f => f.name === this.sentName), problem = mine && statusText(mine.status, mine);
 		gId('devTime').textContent = !mine ? '' : isStopped(mine.status) ? `The device stopped "${mine.name}": ${problem}.${mine.status <= 16 ? ' Show it again or move one of its sliders to give it a new chance.' : ''}` : problem ? `${mine.name}: ${problem}.` : mine.runs && mine.avg ? `${mine.name}: ${(mine.avg / 1000).toFixed(2)} ms per frame, measured on the device` : '';
 		gId('devTime').className = problem ? 'bad' : '';
 	}
@@ -225,7 +225,7 @@ export class DevicePanel {
 			const time = el('td'), button = (text, label, fn) => el('button', { type: 'button', className: 'small', textContent: text, 'aria-label': `${label} ${f.name}`, onclick: () => this.#run(fn) });
 			this.rows.set(f.id, { time });
 			return el('tr', {}, el('td', {}, f.name, f.file && f.saved !== false ? '' : el('small', { textContent: f.file ? ' newer version, not saved' : ' until restart' })), time, el('td', { className: 'buttons' },
-				button('Show', 'Show', () => this.#show(f.name)),
+				isOutdated(f.status) ? button('Update', 'Update', () => this.#update(f)) : button('Show', 'Show', () => this.#show(f.name)),
 				f.file ? button('Edit', 'Edit', () => this.#edit(f)) : '',
 				button('Delete', 'Delete', () => this.#remove(f))));
 		}));
@@ -238,6 +238,25 @@ export class DevicePanel {
 		if (!source) throw new Error(`"${f.name}" was saved without its source code.`);
 		const doc = this.app.openSource(source, f.name);
 		if (doc) Object.assign(doc, { savedOn: device, savedAs: f.name });
+	}
+	// Compiles the stored text of an effect again that was made for an older version of WLED
+	async #update(f) {
+		const device = this.#connected, { source } = await this.app.readModule(await device.download(f.file));
+		if (!source) throw new Error(`"${f.name}" was saved without its source code. Open your own copy and save it again.`);
+		const r = await this.app.compile(source, { embedSource: true });
+		if (device !== this.device) return;
+		const isLost = r.ok && textLeftOut(r), isOther = r.ok && r.name !== f.name;      // the file on the device can be the only copy of the text
+		if (!r.ok || isLost || isOther) {
+			const doc = this.app.openSource(source, f.name);
+			if (doc) Object.assign(doc, { savedOn: device, savedAs: f.name });
+			this.#message(`"${f.name}" ${isLost ? 'has become too large to be stored together with its text' : isOther ? `contains the text of another effect, "${r.name}"` : 'needs a change before it works with this version of WLED'}. It was not updated and is open in the editor now${r.ok ? '. Keep a copy, then save it.' : ': correct the errors, then save it.'}`, true);
+			return;
+		}
+		const file = /^[\w-]{1,27}$/.test(f.file) ? f.file : slug(f.name), other = this.list?.fx.find(x => x.file === file && x.name !== f.name);      // the file can have a name that uploads must not have
+		if (other && !await ask(`The device already has the effect "${other.name}" in the file ${file}.wfx. Replace it?`, 'Replace')) return;
+		await this.#wait(device.upload(file, r.wasm, true));
+		await this.refresh();
+		this.#message(`Updated: ${f.name}.`);
 	}
 	async #remove(f) {
 		if (!await ask(`Delete "${f.name}" from the device?`, 'Delete')) return;

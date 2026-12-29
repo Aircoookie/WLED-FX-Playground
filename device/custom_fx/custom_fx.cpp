@@ -22,10 +22,12 @@ constexpr size_t   SPARE_BYTES = 16384;                      // of the file syst
 constexpr unsigned MAX_EFFECTS = 48, MAX_UPLOADS = 3;        // uploads to files at the same time
 constexpr uint32_t UNLOAD_MS = 15000;                        // programs of stored effects are freed if they were not shown for this long
 constexpr uint32_t RETRY_MS = 10000;                         // pause after an effect could not be loaded because the memory was full, if nothing else was freed
-constexpr int      STATUS_NO_MEMORY = 17, STATUS_CRASHED = 20, STATUS_REJECTED = 21;
+constexpr uint32_t SHORTAGE_MS = 1500;                       // too little memory for this long is reported
+constexpr int      STATUS_NO_MEMORY = 17, STATUS_CRASHED = 20, STATUS_REJECTED = 21, STATUS_TOO_OLD = 22, STATUS_TOO_NEW = 23;   // the last two: made for another version of WLED
 constexpr const char *OUT_OF_MEMORY = "not enough memory", *OLD_COMES_BACK = "not enough memory, even without the running version. The stored version is loaded again",
   *OLD_IS_LOST = "not enough memory, even without the running version. That one is gone, because it was not stored", *FILE_SYSTEM_FULL = "file system full", *FILE_IN_USE = "the stored file is in use",
-  *FILE_TOO_LARGE = "module too large", *CODE_TOO_LARGE = "code too large", *CANNOT_READ = "module cannot be read", *BUSY = "busy";
+  *FILE_TOO_LARGE = "module too large", *CODE_TOO_LARGE = "code too large", *CANNOT_READ = "module cannot be read", *BUSY = "busy",
+  *OLD_INTERFACE = "made for an older version of WLED";
 
 struct CustomEffect : wled::RuntimeEffect {
   using RuntimeEffect::RuntimeEffect;
@@ -37,6 +39,10 @@ struct CustomEffect : wled::RuntimeEffect {
   uint8_t   strikes = 0;                                     // frames that were stopped by the time limit
   uint8_t   stoppedIn = 0;                                   // status: segment in which it happened, and the sliders at that time
   uint64_t  stoppedWith = 0;
+  const char* error = nullptr;                               // why the stored module was rejected, see statusFor()
+  char      function[24] = "";                               // the function that this WLED does not have in this form, if that is the reason. A web request may read it at any time, so the last byte is always 0
+  uint32_t  shortageSince = 0, shortageSeen = 0;             // see noteShortage()
+  bool      shortageReported = false;
   uint32_t  noMemoryAt = 0;                                  // last time that a segment got no memory for the data of the effect. 0: never
   bool      wanted = false;                                  // shown, but not loaded yet
   uint32_t  compileUs = 0, averageCycles = 0;
@@ -80,10 +86,30 @@ void noteTime(uint32_t cycles) {
 #endif
 
 // ---------- rendering ----------
+// Message about a stopped effect for WLED's web page, called once for each event. It is not written to errorFlag: as long as no client reads that,
+// WLED would not note any more which preset is active
+std::atomic<uint8_t> pendingError{0};
+const CustomEffect* pendingFor = nullptr;                    // only for the main loop
+void report(const CustomEffect* fx, int status) {
+  const byte code = status == WFX_TRAP_TIMEOUT ? ERR_FX_TIMEOUT : status == STATUS_TOO_OLD ? ERR_FX_TOO_OLD : status == STATUS_TOO_NEW ? ERR_FX_TOO_NEW : status == STATUS_NO_MEMORY ? ERR_FX_NO_RAM :
+                    status == STATUS_CRASHED ? ERR_FX_CRASHED : status == STATUS_REJECTED ? ERR_FX_REJECTED : ERR_FX_BUG;
+  pendingFor = fx; pendingError = code; if (!interfaceUpdateCallMode) interfaceUpdateCallMode = CALL_MODE_WS_SEND;   // sent with the next state
+}
+void withdrawReport(const CustomEffect* fx) { if (pendingFor == fx) { pendingFor = nullptr; pendingError = 0; } }   // it was replaced or deleted
+// Called in every frame in which an effect cannot run because of too little memory. Often that is over in a moment: when the transition from the effect
+// before has ended, its memory is free. So this is only reported if it lasts
+void noteShortage(CustomEffect* fx) {
+  const uint32_t now = millis();
+  if (!SEGMENT.call || now - fx->shortageSeen > 1000) { fx->shortageSince = now; fx->shortageReported = false; }
+  if (SEGMENT.isInTransition()) fx->shortageSince = now;
+  fx->shortageSeen = now;
+  if (!fx->shortageReported && now - fx->shortageSince > SHORTAGE_MS) { fx->shortageReported = true; report(fx, STATUS_NO_MEMORY); }
+}
 uint64_t sliders(const Segment& s) { uint64_t all = 0; const uint8_t v[] = {s.speed, s.intensity, s.custom1, s.custom2, s.custom3, s.check1, s.check2, s.check3}; memcpy(&all, v, sizeof all); return all; }
 
 void renderCustomEffect() {
   CustomEffect* fx = static_cast<CustomEffect*>(const_cast<wled::Effect*>(SEGMENT.mode.get()));
+  const bool isOld = &SEGMENT != &strip.getSegment(strip.getCurrSegmentId());   // the effect before, during a transition: it ends in a moment, so nothing about it is reported
   fx->lastRun = millis();
   if (fx->status && fx->status <= WFX_ERR_STACK) {           // it was stopped. A slider may have been the cause, so it gets a new chance when it is selected again or a slider has moved
     const bool moved = strip.getCurrSegmentId() == fx->stoppedIn && sliders(SEGMENT) != fx->stoppedWith;
@@ -92,6 +118,9 @@ void renderCustomEffect() {
   }
   if (!loaded(fx->mod) || fx->status) {
     fx->wanted = !fx->status || (fx->status == STATUS_NO_MEMORY && fx->file.length());
+    if (fx->status && !fx->removed && !isOld) {
+      if (fx->status == STATUS_NO_MEMORY) noteShortage(fx); else if (!SEGMENT.call) report(fx, fx->status);   // it was just selected
+    }
     if (!paused && fx->status) SEGMENT.fill(SEGCOLOR(0));    // else it comes in a moment, until then the last picture stays
     return;
   }
@@ -107,11 +136,14 @@ void renderCustomEffect() {
   noteTime(cycles);
 #endif
   fx->averageCycles = fx->runs++ ? fx->averageCycles - fx->averageCycles / 16 + cycles / 16 : cycles;
-  if (result == WFX_NO_MEMORY) { SEGMENT.fill(SEGCOLOR(0)); fx->noMemoryAt = millis() | 1; return; }
-  if (result == WFX_TRAP_TIMEOUT && &SEGMENT != &strip.getSegment(strip.getCurrSegmentId())) return;   // old effect of a transition: it ends in a moment
+  if (result == WFX_NO_MEMORY) {
+    SEGMENT.fill(SEGCOLOR(0)); if (isOld) return;
+    noteShortage(fx); fx->noMemoryAt = millis() | 1; return;
+  }
+  if (result && isOld) return;                               // if it is also shown elsewhere, it stops there and is reported
   if (result == WFX_TRAP_TIMEOUT && (wfxWasDisturbed() || ++fx->strikes < 3)) { SEGMENT.markForReset(); return; }   // stopped after the third frame that was too long
   if (!result && fx->strikes && !(fx->runs & 511)) fx->strikes--;
-  if (result) { fx->status = result; fx->stoppedIn = strip.getCurrSegmentId(); fx->stoppedWith = sliders(SEGMENT); DEBUG_PRINTF_P("custom effect stopped: %d\n", result); }
+  if (result) { fx->status = result; fx->stoppedIn = strip.getCurrSegmentId(); fx->stoppedWith = sliders(SEGMENT); report(fx, result); DEBUG_PRINTF_P("custom effect stopped: %d\n", result); }
 }
 
 // ---------- module files ----------
@@ -122,15 +154,16 @@ struct FileReader {
   bool operator()(size_t at, void* to, size_t n) { bool ok = (at == position || file.seek(at)) && file.read((uint8_t*)to, n) == n; position = ok ? at + n : SIZE_MAX; return ok; }
 };
 struct Section { size_t begin, start, end; };                // begin: of the header, start: of the content
-// Finds the first custom section with this name
+template <class Read> uint32_t readNumber(size_t& at, size_t size, Read& read) { uint32_t r = 0; for (int shift = 0; shift < 35; shift += 7) { uint8_t b = 0; if (at >= size || !read(at++, &b, 1)) return UINT32_MAX; r |= uint32_t(b & 127) << shift; if (!(b & 128)) return r; } return UINT32_MAX; }
+// Finds the first custom section with this name, or the list of imported functions if it is nullptr
 template <class Read> bool findSection(const char* wanted, size_t size, Read& read, Section& found) {
-  size_t p = 8; const size_t nameLength = strlen(wanted);
-  auto number = [&](size_t& at) { uint32_t r = 0; for (int shift = 0; shift < 35; shift += 7) { uint8_t b = 0; if (at >= size || !read(at++, &b, 1)) return UINT32_MAX; r |= uint32_t(b & 127) << shift; if (!(b & 128)) return r; } return UINT32_MAX; };
+  size_t p = 8; const size_t nameLength = wanted ? strlen(wanted) : 0;
   while (p + 2 < size) {
     const size_t begin = p; uint8_t id; if (!read(p++, &id, 1)) return false;
-    uint32_t bytes = number(p); if (bytes > size - p) return false;
+    uint32_t bytes = readNumber(p, size, read); if (bytes > size - p) return false;
     size_t end = p + bytes;
-    if (id == 0) { uint32_t n = number(p); char name[16]; if (n == nameLength && n < sizeof(name) && p + n <= end && read(p, name, n) && !memcmp(name, wanted, n)) { found = {begin, p + n, end}; return true; } }
+    if (id == 2 && !wanted) { found = {begin, p, end}; return true; }
+    if (id == 0 && wanted) { uint32_t n = readNumber(p, size, read); char name[16]; if (n == nameLength && n < sizeof(name) && p + n <= end && read(p, name, n) && !memcmp(name, wanted, n)) { found = {begin, p + n, end}; return true; } }
     p = end;
   }
   return false;
@@ -141,6 +174,32 @@ template <class Read> String readMetadata(size_t size, Read& read) {
   if (length < 2 || length > 255 || !read(s.start, text, length) || text[0] == '@') return String();
   text[length] = 0; for (size_t i = 0; i < length; i++) if (uint8_t(text[i]) < 32 || strchr("<>\"\\", text[i])) return String();
   return text;
+}
+// Version of the interface that the module was made for. The first editors did not write it into the module
+template <class Read> unsigned readAbi(size_t size, Read& read) { Section s; uint8_t version; return findSection("wled.abi", size, read, s) && s.end - s.start == 1 && read(s.start, &version, 1) ? version : 1; }
+// Name of the imported function whose entry ends at this position, or an empty string
+template <class Read> void findImport(size_t position, size_t size, Read& read, char (&name)[24]) {
+  name[0] = 0; Section s; if (!findSection(nullptr, size, read, s)) return;
+  size_t p = s.start; uint32_t count = readNumber(p, s.end, read);
+  while (count-- && p < s.end && p < position) {
+    uint32_t n = readNumber(p, s.end, read); if (n > s.end - p) return;
+    p += n; n = readNumber(p, s.end, read); if (n > s.end - p) return;
+    const size_t start = p; p += n + 1; readNumber(p, s.end, read);   // skips the kind and the type
+    if (p != position) continue;
+    char text[sizeof(name)] = ""; if (n >= sizeof(text) || !read(start, text, n)) return;
+    for (uint32_t i = 0; i < n; i++) if (!isalnum((uint8_t)text[i]) && text[i] != '_') return;   // it goes into JSON
+    memcpy(name, text, sizeof(text)); return;
+  }
+}
+// Status of an effect whose module was checked with this result. Also finds the name of the function if WLED does not have it in the form that the module needs
+template <class Read> int statusFor(const char* error, unsigned abi, size_t position, size_t size, Read& read, char (&function)[24]) {
+  function[0] = 0; if (!error) return 0;
+  if (error == OUT_OF_MEMORY) return STATUS_NO_MEMORY;
+  // Errors of the engines when they compare the functions that the module needs with wfxHost
+  if (error != OLD_INTERFACE && strcmp(error, "unknown host function") && strcmp(error, "host function used with a wrong signature") && strcmp(error, "imports must come from the module wled")) return STATUS_REJECTED;
+  if (error != OLD_INTERFACE) findImport(position, size, read, function);
+  if (abi == WFX_ABI || wfxIsLeftOut(function)) return STATUS_REJECTED;
+  return abi > WFX_ABI ? STATUS_TOO_NEW : STATUS_TOO_OLD;
 }
 // The code of a module is everything except its first section "wled.src": the source text can be longer than all the rest, and only the editor needs it
 struct Code { size_t bytes, gapAt, gap; size_t inFile(size_t at) const { return at < gapAt ? at : at + gap; } };
@@ -222,6 +281,7 @@ struct Change {
   String metadata, file, temp;                               // file: empty if it is not stored; temp: its name until now
   WfxModule mod;                                             // without code: loaded from the file when it is needed
   uint32_t fileBytes = 0, codeBytes = 0, codeHash = 0, us = 0;
+  int status = 0; char function[24] = "";                    // result of the check, as in CustomEffect
   // MAKE_ROOM: also what is shown; result: the old version was freed, that was its only copy
   bool all = false, oldFreed = false, oldLost = false;
   explicit Change(What w) : what(w) {}
@@ -234,7 +294,7 @@ void restart(const CustomEffect* fx) { forSegments(fx, [](Segment& s) { s.markFo
 
 void removeEffect(CustomEffect* fx, bool withFile) {         // the object stays, because segments and web requests may still point to it
   if (withFile && fx->file.length()) deleteFile(fx->file);
-  fx->removed = true; wfxFree(fx->mod); fx->file = ""; fx->unsaved = true; fx->status = STATUS_REJECTED; fx->codeBytes = 0;
+  fx->removed = true; wfxFree(fx->mod); fx->file = ""; fx->unsaved = true; fx->status = STATUS_REJECTED; fx->wanted = false; fx->codeBytes = 0; withdrawReport(fx);
 }
 // Adds an effect or replaces the one with the same name. After an error everything is as it was before
 const char* registerEffect(Change& c) {
@@ -245,7 +305,7 @@ const char* registerEffect(Change& c) {
   if (c.temp.length() && !WLED_FS.rename(c.temp, c.file)) { free(text); if (added) delete fx; return FILE_IN_USE; }   // replaces the old file in one step, so a power failure cannot leave half a file
   const bool replaced = stored && stored != fx; if (replaced) removeEffect(stored, false);   // fx was tried under its new name before, now it gets the file and the segments
   if (c.file.length() && fx->file.length() && fx->file != c.file) deleteFile(fx->file);   // stored under a new file name: names of effects are unique, so the old file goes
-  fx->fileBytes = c.fileBytes; fx->unsaved = !c.file.length(); if (c.file.length()) fx->file = c.file;   // a version that was not stored replaces the stored one until the next restart
+  fx->error = nullptr; withdrawReport(fx); fx->fileBytes = c.fileBytes; fx->unsaved = !c.file.length(); if (c.file.length()) fx->file = c.file;   // a version that was not stored replaces the stored one until the next restart
   c.fx = fx; const wled::EffectRef mode(fx);
   if (replaced) forSegments(stored, [&](Segment& s) { s.mode = mode; s.markForReset(); });
   if (known) return nullptr;                                 // it just goes on
@@ -275,13 +335,15 @@ void makeRoom(Change& c) {
   }
 }
 void loadEffect(CustomEffect* fx) {
-  fx->lastLoad = millis(); uint32_t position; const char* error = CANNOT_READ;
+  fx->lastLoad = millis(); uint32_t position = 0; const char* error = CANNOT_READ;
   File file = WLED_FS.open(fx->file, "r"); const size_t size = file ? file.size() : 0; FileReader read{file}; fx->fileBytes = size;
   if (size && size <= MAX_FILE) {
     const Code code = findCode(size, read); auto load = [&] { return compileFile(read, code, fx->codeHash, fx->mod, fx->compileUs, position); };
-    if (code.bytes <= MAX_CODE) { fx->codeBytes = code.bytes; error = load(); if (error == OUT_OF_MEMORY && unload(isHidden)) error = load(); }
-  }
-  fx->status = !error ? 0 : error == OUT_OF_MEMORY ? STATUS_NO_MEMORY : STATUS_REJECTED;
+    const unsigned abi = readAbi(size, read); if (abi < WFX_OLDEST_ABI) error = OLD_INTERFACE;
+    else if (code.bytes <= MAX_CODE) { fx->codeBytes = code.bytes; error = load(); if (error == OUT_OF_MEMORY && unload(isHidden)) error = load(); }
+    fx->status = statusFor(error, abi, code.inFile(position), size, read, fx->function);
+  } else fx->status = STATUS_REJECTED;
+  fx->error = fx->status >= STATUS_REJECTED ? error : nullptr; if (fx->error) report(fx, fx->status);   // too little memory: see noteShortage()
   if (!error) { fx->generation = ++generations; fx->runs = 0; fx->lastRun = millis(); restart(fx); }   // WLED has counted the frames without the effect
 }
 void scanFiles() {
@@ -291,7 +353,7 @@ void scanFiles() {
     if (name.endsWith(".wfx.new")) { f.close(); WLED_FS.remove(name); continue; }   // left over from an interrupted upload
     if (!name.endsWith(".wfx") || f.size() > MAX_FILE || strpbrk(name.c_str(), "<>\"\\")) continue;
     Change c(Change::ADD); FileReader read{f}; c.metadata = readMetadata(f.size(), read); c.file = name; c.fileBytes = f.size();
-    if (c.metadata.length() && !wled::Effects::find(c.metadata.substring(0, strcspn(c.metadata.c_str(), "@")).c_str())) registerEffect(c);
+    if (c.metadata.length() && !wled::Effects::find(c.metadata.substring(0, strcspn(c.metadata.c_str(), "@")).c_str()) && !registerEffect(c) && !c.fx->status && readAbi(f.size(), read) < WFX_OLDEST_ABI) { c.fx->status = STATUS_TOO_OLD; c.fx->error = OLD_INTERFACE; }
   }
 }
 
@@ -312,9 +374,11 @@ class CustomFxUsermod : public Usermod {
     c.done = true;                                           // from now on c belongs to the web task again
   }
 
-  static void sendError(AsyncWebServerRequest* r, const char* error, uint32_t position = 0) {
+  static void sendError(AsyncWebServerRequest* r, const char* error, uint32_t position = 0, int status = 0, const char* function = "") {
     const int code = error == BUSY || error == FILE_IN_USE ? 503 : error == FILE_TOO_LARGE || error == CODE_TOO_LARGE ? 413 : error == FILE_SYSTEM_FULL || !strncmp(error, OUT_OF_MEMORY, strlen(OUT_OF_MEMORY)) ? 507 : 400;
-    char msg[192]; snprintf(msg, sizeof msg, "{\"error\":\"%s\",\"pos\":%u}", error, (unsigned)position); r->send(code, "application/json", msg);
+    char msg[256]; int n = snprintf(msg, sizeof msg, "{\"error\":\"%s\",\"pos\":%u", error, (unsigned)position);
+    if (status >= STATUS_TOO_OLD || *function) n += snprintf(msg + n, sizeof msg - n, ",\"status\":%d,\"function\":\"%s\"", status, function);
+    snprintf(msg + n, sizeof msg - n, "}"); r->send(code, "application/json", msg);
   }
   static bool allowed(AsyncWebServerRequest* r, bool answer = true) {
     const bool trusted = isTrustedSource(r); if (trusted && correctPIN) return true;
@@ -366,6 +430,7 @@ class CustomFxUsermod : public Usermod {
     FileReader fromFile{file}; MemoryReader fromMemory{body.data, size}; auto read = [&](size_t at, void* to, size_t n) { return file ? fromFile(at, to, n) : fromMemory(at, to, n); };
     c.metadata = readMetadata(size, read); if (!c.metadata.length()) return "metadata missing or with forbidden characters";
     const Code code = findCode(size, read); if (code.bytes > MAX_CODE) return CODE_TOO_LARGE;
+    const unsigned abi = readAbi(size, read); if (abi < WFX_OLDEST_ABI) { c.status = STATUS_TOO_OLD; return OLD_INTERFACE; }
     if (!hashCode(code, read, c.codeHash)) return CANNOT_READ;
     c.codeBytes = code.bytes;
     RegistryGuard guard(500); if (!guard.ok) return BUSY;
@@ -375,7 +440,10 @@ class CustomFxUsermod : public Usermod {
     if (file && !interpret && isKnown(fx, c)) return nullptr;
     Change room(Change::MAKE_ROOM); room.fx = fx ? fx : stored; guard.release();
     if (!file) { memmove(body.data + code.gapAt, body.data + code.gapAt + code.gap, code.bytes - code.gapAt); body.received = code.bytes; }   // this function can be called again
-    auto translate = [&] { WfxLimitPause pause; const char* error = file ? compileFile(fromFile, code, c.codeHash, c.mod, c.us, position, interpret) : checkMemory(compileModule(body.data, code.bytes, c.mod, c.us, position, interpret), c.mod, c.fileBytes); position = code.inFile(position); return error; };
+    auto translate = [&] { WfxLimitPause pause; const char* error = file ? compileFile(fromFile, code, c.codeHash, c.mod, c.us, position, interpret) : checkMemory(compileModule(body.data, code.bytes, c.mod, c.us, position, interpret), c.mod, c.fileBytes);
+      MemoryReader withoutGap{body.data, code.bytes};
+      c.status = file ? statusFor(error, abi, code.inFile(position), size, fromFile, c.function) : statusFor(error, abi, position, code.bytes, withoutGap, c.function);
+      position = code.inFile(position); return error; };
     const char* error = translate();
     for (int step = 0; step < 2 && error == OUT_OF_MEMORY && mayUnload; step++) { room.all = step; if (handOver(room)) error = translate(); }
     return error != OUT_OF_MEMORY || !room.oldFreed ? error : room.oldLost ? OLD_IS_LOST : OLD_COMES_BACK;
@@ -394,7 +462,7 @@ class CustomFxUsermod : public Usermod {
     if (later) body->tries++; else { discardFile(r); r->_tempObject = nullptr; wfxTempFree(body); }
     paused = false; memoryFreed = millis();                    // now all the memory is free again
     if (later) { r->deferResponse(); return; }
-    if (error) { sendError(r, error, position); return; }
+    if (error) { sendError(r, error, position, c.status, c.function); return; }
     char msg[256]; snprintf(msg, sizeof msg, "{\"name\":\"%.*s\",\"wasm\":%u,\"code\":%u,\"us\":%u,\"stack\":%u,\"id\":%d}", (int)min(strcspn(c.metadata.c_str(), "@"), size_t(120)), c.metadata.c_str(),
                             (unsigned)c.fileBytes, (unsigned)c.fx->mod.codeBytes, (unsigned)c.fx->compileUs, (unsigned)c.fx->mod.maxStack, wled::Effects::indexOf(c.fx));
     r->send(200, "application/json", msg);
@@ -402,7 +470,7 @@ class CustomFxUsermod : public Usermod {
   static void list(AsyncWebServerRequest* r) {
     RegistryGuard guard(500); if (!guard.ok) { sendError(r, BUSY); return; }
     AsyncResponseStream* o = r->beginResponseStream("application/json");
-    o->printf("{\"abi\":1,\"arch\":\"" CONFIG_IDF_TARGET "\",\"engine\":\"%s\",\"heap\":%u,\"exec\":%u,\"fx\":[", WFX_COMPILER ? "compiler" : "interpreter", (unsigned)ESP.getFreeHeap(), (unsigned)heap_caps_get_free_size(MALLOC_CAP_EXEC));
+    o->printf("{\"abi\":%u,\"arch\":\"" CONFIG_IDF_TARGET "\",\"engine\":\"%s\",\"heap\":%u,\"exec\":%u,\"fx\":[", WFX_ABI, WFX_COMPILER ? "compiler" : "interpreter", (unsigned)ESP.getFreeHeap(), (unsigned)heap_caps_get_free_size(MALLOC_CAP_EXEC));
 #ifdef WFX_BENCH
     o->printf("],\"longest\":%u,\"fx\":[", (unsigned)longestUs); longestUs = 0;   // the second "fx" wins
 #endif
@@ -411,8 +479,10 @@ class CustomFxUsermod : public Usermod {
       CustomEffect* f = effects[i]; if (f->removed) continue; auto name = f->name();
       String stored = f->file.length() ? f->file.substring(1, f->file.length() - 4) : String();   // the value for ?name=
       const int status = f->status ? f->status : f->noMemoryAt && millis() - f->noMemoryAt < 1000 ? WFX_NO_MEMORY : 0;   // in some segments it can still be running
-      o->printf("%s{\"name\":\"%.*s\",\"id\":%d,\"file\":\"%s\",\"saved\":%s,\"wasm\":%u,\"code\":%u,\"us\":%u,\"static\":%u,\"stack\":%u,\"status\":%d,\"runs\":%u,\"avg\":%.1f}", first ? "" : ",", (int)name.size(), name.data(), wled::Effects::indexOf(f), stored.c_str(), f->unsaved ? "false" : "true", (unsigned)f->fileBytes,
+      o->printf("%s{\"name\":\"%.*s\",\"id\":%d,\"file\":\"%s\",\"saved\":%s,\"wasm\":%u,\"code\":%u,\"us\":%u,\"static\":%u,\"stack\":%u,\"status\":%d,\"runs\":%u,\"avg\":%.1f", first ? "" : ",", (int)name.size(), name.data(), wled::Effects::indexOf(f), stored.c_str(), f->unsaved ? "false" : "true", (unsigned)f->fileBytes,
                 (unsigned)f->mod.codeBytes, (unsigned)f->compileUs, (unsigned)f->mod.heapBase, (unsigned)f->mod.maxStack, status, (unsigned)f->runs, f->averageCycles / float(ESP.getCpuFreqMHz()));
+      if (const char* error = f->error) o->printf(",\"error\":\"%s\",\"function\":\"%s\"", error, f->function);
+      o->print("}");
       first = false;
     }
     o->print("]}"); r->send(o);
@@ -444,6 +514,11 @@ class CustomFxUsermod : public Usermod {
     });
     server.on("/wfx", HTTP_GET, list);
     server.on("/wfx", HTTP_POST, [this](AsyncWebServerRequest* r) { upload(r); }, nullptr, receive);
+  }
+  // WLED's state is about to be sent: it can take one error, in the same place as those of errorFlag
+  void addToJsonState(JsonObject& state) override {
+    const int other = state["error"] | 0; const uint8_t error = pendingError;   // 8 and 90 are less exact names for the same event
+    if (error && (!other || other == ERR_NORAM || (other == ERR_SYS_REBOOT && error == ERR_FX_CRASHED)) && pendingError.exchange(0)) state["error"] = error;
   }
   void loop() override {                                     // same task as the effects, so nothing is running here
     if (!registryLock) return;

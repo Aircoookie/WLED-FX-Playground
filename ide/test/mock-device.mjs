@@ -61,7 +61,7 @@ function readFrames(buffer, onText, onClose) {
 
 // options: size { width, height, is2D }, segments (number, all of full size), locked (PIN active), withoutCustomEffects (an ordinary WLED), pages: { '/path': file }
 // Fields of the result for tests of difficult situations: delay = ms before an upload is answered, hang = path whose answer starts but never ends,
-// lose = function that gets each request like 'POST /wfx' and says whether it gets lost
+// refuse = { error, status, function } as the answer to every upload, lose = function that gets each request like 'POST /wfx' and says whether it gets lost
 export async function startMock({ port = 0, size = { width: 16, height: 16, is2D: true }, segments = 1, locked = false, withoutCustomEffects = false, pages = {} } = {}) {
 	const checker = await createSim({ hostWasm: readFileSync(HOST_WASM) });
 	const device = { effects: [], files: new Map(), segments: Array.from({ length: segments }, (_, id) => ({ id, start: 0, stop: size.width, ...(size.is2D && { startY: 0, stopY: size.height }), fx: 0 })), requests: [], locked, delay: 0, hang: '', lose: null };
@@ -115,13 +115,14 @@ export async function startMock({ port = 0, size = { width: 16, height: 16, is2D
 	function upload(url, body, reply) {
 		if (!body.length) return reply(400, { error: 'no module in the request' });
 		if (body.length > 65536) return reply(413, { error: 'module too large' });
+		if (device.refuse) return reply(400, { pos: 0, ...device.refuse });
 		try { checker.load(new Uint8Array(body)); } catch (e) { return reply(400, { error: e.message, pos: e.pos ?? 0 }); }
 		const { meta } = checker.info, { name, defaults } = parseMeta(meta), file = fileName(url), save = url.searchParams.has('save');
 		if (BUILT_IN.includes(name)) return reply(400, { error: 'a built-in effect has this name', pos: 0 });
 		if (save && !file) return reply(400, { error: 'bad file name', pos: 0 });
 		let effect = device.effects.find(e => e.name === name) || save && device.effects.find(e => e.file === file);
 		if (!effect) device.effects.push(effect = { id: nextId++, file: '' });
-		Object.assign(effect, { name, defaults, module: new Uint8Array(body), saved: save, wasm: body.length, code: body.length * 3, us: 9000, static: 0, stack: 200, status: 0, runs: 0, avg: 0 });
+		Object.assign(effect, { name, defaults, module: new Uint8Array(body), saved: save, wasm: body.length, code: body.length * 3, us: 9000, static: 0, stack: 200, status: 0, runs: 0, avg: 0, error: undefined, function: undefined });
 		if (save) {
 			if (effect.file && effect.file !== file) device.files.delete(effect.file);
 			effect.file = file;

@@ -18,7 +18,7 @@ const { inflateRaw, readModule, isWasm } = await import('../src/binary.js');
 const { extractCode, buildPrompt, removeAddresses } = await import('../src/ai/prompt.js');
 const { filmStats } = await import('../src/preview/film.js');
 const { shortSignature } = await import('../src/editor/assist.js');
-const { cleanAddress, readLivePicture, statusText, isStopped } = await import('../src/device/client.js');
+const { cleanAddress, readLivePicture, statusText, isStopped, isOutdated } = await import('../src/device/client.js');
 const { slug } = await import('../src/util.js');
 const { compile, apiIndex } = await import(ROOT + '/wfxc/wfxc.js');
 
@@ -172,7 +172,12 @@ test('device helpers', () => {
 	assert.equal(statusText(0), '');
 	assert.match(statusText(3), /endless loop/);
 	assert.match(statusText(19), /memory for the data .* in one of the segments/);
-	assert.deepEqual([0, 3, 17, 19, 21].map(isStopped), [false, true, true, false, true]);
+	assert.deepEqual([0, 3, 17, 19, 21, 22, 23].map(isStopped), [false, true, true, false, true, true, true]);
+	assert.deepEqual([0, 3, 21, 22, 23].map(isOutdated), [false, false, false, true, false]);
+	assert.match(statusText(22, { error: 'unknown host function', function: 'xyz' }), /older version of WLED \(function "xyz"\)$/);
+	assert.match(statusText(22, { error: 'made for an older version of WLED', function: '' }), /older version of WLED$/);
+	assert.match(statusText(23, { function: 'xyz' }), /newer version of WLED \(function "xyz"\)$/);
+	assert.match(statusText(21, { error: 'truncated section' }), /damaged or not supported \(truncated section\)$/);
 	assert.match(slug('My Effect: No. 1!'), /^[\w-]{1,27}$/);
 	assert.ok(!slug('wsec thing').includes('wsec'));
 });

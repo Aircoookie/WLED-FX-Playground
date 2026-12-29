@@ -45,9 +45,10 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
 
 - **Code like in `FX.cpp`:** 212 of WLED's 219 built-in effects compile, including all 31 particle effects. 210 of them draw exactly the same pictures in the simulator as WLED's own code.
 - **Live preview** for strips and matrices, drawn by WLED's own code, with sliders, colors, palettes and simulated sound. It also works offline.
-- **Small editor:** one HTML file (226 kB compressed) with syntax highlighting, completion and help for each function. It needs no HTTPS and loads nothing from the internet.
+- **Small editor:** one HTML file (227 kB compressed) with syntax highlighting, completion and help for each function. It needs no HTTPS and loads nothing from the internet.
 - **On the device:** try an effect in RAM, upload it while you type, or store it as a file. Several segments can run different custom effects at the same time.
 - **Sandbox:** effects can only use their own memory, the pixels of their segment and a fixed list of 49 functions. An effect that takes too long is stopped.
+- **Messages:** if an effect is stopped or does not fit to the WLED version, a pop-up in WLED says why. The editor can update outdated effects with one click if they were saved with their source text.
 - **AI tools:** a command line tool with MCP server, and a skill. The AI can compile effects and look at pictures of them.
 
 **Speed:** effects take on average 1.3 to 1.5 times as long as the built-in ones in the interpreter (slowest effect 5.0 times), and 1.00 to 1.05 times with machine code on ESP32 and S3 (slowest 1.3 times). Particle effects on LED strips are slower: about 2 times in the interpreter and 1.3 to 1.4 times with machine code. All measurements and the comparison with other solutions are in the [report](report/index.html) (download it to view it).

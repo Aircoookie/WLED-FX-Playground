@@ -3,6 +3,7 @@ import { applyReplacements, cleanBlocks, inlineInto, computePreds } from './ir.j
 import { optimizeFully } from './optimize.js';
 import { FunctionWriter, uleb, sleb } from './wasm.js';
 import { work } from './work.js';
+import { ABI_VERSION } from '../../abi.mjs';
 
 // What the device accepts (SPEC.md section 2)
 const LIMITS = { moduleBytes: 32768, fileBytes: 65536, functions: 64, params: 10, locals: 200, functionBytes: 32000, segmentBytes: 32000, dataEnd: 60000, callDepth: 16 };
@@ -168,6 +169,7 @@ class ModuleWriter {
     const out = [0x00, 0x61, 0x73, 0x6D, 1, 0, 0, 0];
     const add = (bytes) => { for (const b of bytes) out.push(b); };
     add(section(0, [...text('wled.meta'), ...encoder.encode(meta)]));
+    add(section(0, [...text('wled.abi'), ABI_VERSION]));
     add(section(1, vector(types)));
     if (importList.length) add(section(2, vector(importList)));
     add(section(3, vector(functionList)));

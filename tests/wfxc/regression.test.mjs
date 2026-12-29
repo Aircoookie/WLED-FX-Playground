@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { record, difference } from './harness.mjs';
 import { compileClang } from '../sim/clang.mjs';
-import { CTX, CTX_FIELDS, HOST } from '../../abi.mjs';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { ABI_VERSION, OLDEST_ABI, AUDIO_FIELDS, PARTICLE_FIELDS, PARTICLE_BYTES, CTX, CTX_FIELDS, HOST } from '../../abi.mjs';
 const { compile, apiIndex } = await import(process.env.WFXC === 'bundle' ? '../../wfxc/wfxc.js' : '../../wfxc/src/index.js');
 
 const out = 'static void out(int i, uint32_t v) { SEGMENT.setPixelColor(i, v); }\n';
@@ -89,6 +91,17 @@ test('host functions have the signature of abi.mjs', () => {
     }
   }
   assert.ok(seen.size > 35, `only ${seen.size} host functions were used`);
+});
+test('every change of the interface has a version of its own', () => {
+  // version: hash of names, signatures and places. After a change raise ABI_VERSION in abi.mjs and WFX_ABI in wfx_host.h, and add a line here. Older lines stay as they are
+  const known = { 1: '33b738045876e118' };
+  // Functions with operations describe them in the last column. If only the wording has changed there, replace the last hash
+  const layout = [HOST.map((h) => h.slice(0, /operation|\bop \d/i.test(h[3]) ? 4 : 3)), ...[CTX_FIELDS, AUDIO_FIELDS, PARTICLE_FIELDS].map((t) => t.map((f) => f.slice(0, 3))), CTX, PARTICLE_BYTES];
+  assert.equal(createHash('sha256').update(JSON.stringify(layout)).digest('hex').slice(0, 16), known[ABI_VERSION], `the interface was changed: raise ABI_VERSION (now ${ABI_VERSION})`);
+  const device = readFileSync(new URL('../../device/custom_fx/wfx_host.h', import.meta.url), 'utf8');
+  assert.deepEqual(/WFX_ABI = (\d+), WFX_OLDEST_ABI = (\d+)/.exec(device)?.slice(1).map(Number), [ABI_VERSION, OLDEST_ABI], 'wfx_host.h');
+  const { wasm } = compile('void mode_t() { SEGMENT.fill(1); }'), at = Buffer.from(wasm).indexOf('\x08wled.abi');
+  assert.deepEqual([...wasm.slice(at - 2, at)], [0, 10], 'the module has the section'); assert.equal(wasm[at + 9], ABI_VERSION);
 });
 test('fields of SEGMENT and strip are at the places of abi.mjs', () => {
   const where = { now: 'strip.now', step: 'SEGENV.step', call: 'SEGENV.call', aux0: 'SEGENV.aux0', aux1: 'SEGENV.aux1', speed: 'SEGMENT.speed', intensity: 'SEGMENT.intensity', custom1: 'SEGMENT.custom1', custom2: 'SEGMENT.custom2', custom3: 'SEGMENT.custom3', check1: 'SEGMENT.check1', check2: 'SEGMENT.check2', check3: 'SEGMENT.check3', palette: 'SEGMENT.palette', vLength: 'SEGLEN', vWidth: 'SEG_W', vHeight: 'SEG_H' };

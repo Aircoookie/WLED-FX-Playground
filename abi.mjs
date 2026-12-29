@@ -1,5 +1,10 @@
 // Machine readable ABI 1: single source for compiler prelude, simulator, device table and documentation
+// Version of this interface. The compiler writes it into each module, so that a device can tell whether an effect that it cannot use is too old or too new.
+// Add 1 for every change of the tables in this file, also for an additional function (tests/wfxc/regression.test.mjs notices if that was forgotten).
+// A device only notices a missing or different function. So something new always needs a function of its own: an older WLED would run an effect that uses a new field or a new operation, but wrongly
 export const ABI_VERSION = 1;
+// Modules of older versions are refused. Only to be raised if they would run, but do something wrong: if a function has another meaning or a structure another layout
+export const OLDEST_ABI = 1;
 export const CTX = 16;                        // address of the context block
 export const CTX_END = 128;                   // static data starts at or after this address
 // [name, offset from CTX, type, documentation]

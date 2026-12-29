@@ -129,6 +129,7 @@ const device = new DevicePanel({
 	},
 	values: () => preview.segmentValues,
 	working: () => preview.working,
+	compile,
 	openSource(text, name) { showPane('code'); return docs.add(text, { name }); },
 });
 

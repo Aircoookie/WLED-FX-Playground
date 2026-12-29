@@ -1,4 +1,4 @@
-// wfx_host.h - what a custom effect sees of WLED: context block and host functions (contract: SPEC.md, abi.mjs, ABI 1)
+// wfx_host.h - what a custom effect sees of WLED: context block and host functions (contract: SPEC.md, abi.mjs)
 #pragma once
 #include "wled.h"
 #include "wfx_rt.h"
@@ -22,8 +22,12 @@ struct WfxAudio {                         // filled by the host function audio(a
 };
 static_assert(sizeof(WfxAudio) == 40, "ABI: audio block");
 
+// ABI_VERSION and OLDEST_ABI in abi.mjs: version of this interface, and the oldest one whose effects still work
+constexpr unsigned WFX_ABI = 1, WFX_OLDEST_ABI = 1;
+
 extern const WfxHostFn wfxHost[];
 extern const unsigned  wfxHostCount;
+bool wfxIsLeftOut(const char* function);   // is it a function that this build of WLED does not contain?
 
 // Runs one frame of a module for the current segment (SEGMENT). Returns WFX_OK, a trap code, or WFX_NO_MEMORY.
 // generation: changes with every new version of the module, so that instances of an old version are not used any more.

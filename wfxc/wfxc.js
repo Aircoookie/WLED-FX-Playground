@@ -9756,6 +9756,61 @@ function jumpsTo(list, label) {
   return list.some((n) => n.k === "br" && !n.loop && n.to === label || n.k === "switch" && n.t.to.includes(label) || n.body && jumpsTo(n.body, label) || n.k === "if" && (jumpsTo(n.yes, label) || jumpsTo(n.no, label)));
 }
 
+// abi.mjs
+var ABI_VERSION = 1;
+var CTX_END3 = 128;
+var HOST = [
+  ["spc", "v", "ii", "SEGMENT.setPixelColor(int i, uint32_t color)"],
+  ["gpc", "i", "i", "SEGMENT.getPixelColor(int i)"],
+  ["spcxy", "v", "iii", "SEGMENT.setPixelColorXY(int x, int y, uint32_t color)"],
+  ["gpcxy", "i", "ii", "SEGMENT.getPixelColorXY(int x, int y)"],
+  ["fill", "v", "i", "SEGMENT.fill(uint32_t color)"],
+  ["fade", "v", "i", "SEGMENT.fade_out(uint8_t rate)"],
+  ["ftb", "v", "i", "SEGMENT.fadeToBlackBy(uint8_t amount)"],
+  ["fts", "v", "i", "SEGMENT.fadeToSecondaryBy(uint8_t amount)"],
+  ["blur", "v", "ii", "SEGMENT.blur(uint8_t amount, bool smear)"],
+  ["blur2d", "v", "iii", "SEGMENT.blur2D(uint8_t x, uint8_t y, bool smear)"],
+  ["movex", "v", "ii", "SEGMENT.moveX(int delta, bool wrap)"],
+  ["movey", "v", "ii", "SEGMENT.moveY(int delta, bool wrap)"],
+  ["line", "v", "iiiiii", "SEGMENT.drawLine(x0, y0, x1, y1, uint32_t color, bool soft)"],
+  ["circle", "v", "iiiiii", "SEGMENT.drawCircle / fillCircle(cx, cy, uint8_t radius, uint32_t color, bool soft, bool fill)"],
+  ["wu", "v", "iii", "SEGMENT.wu_pixel(uint32_t x, uint32_t y, color): x and y in 1/256 pixel"],
+  ["cfp", "i", "iiiii", "SEGMENT.color_from_palette(uint16_t i, bool mapping, bool moving, uint8_t mcol, uint8_t pbri)"],
+  ["cfpal", "i", "iii", "ColorFromPalette(SEGPALETTE, unsigned index, uint8_t brightness, TBlendType blend)"],
+  ["cfpalm", "i", "iiii", "ColorFromPalette(palette in effect memory: address of 16 x RGB bytes, index, brightness, blend); 0 for a bad address"],
+  ["palget", "v", "i", "copy of SEGPALETTE: writes 16 x RGB bytes (48) to the given address in effect memory"],
+  ["wheel", "i", "i", "SEGMENT.color_wheel(uint8_t pos)"],
+  ["cblend", "i", "iii", "color_blend(uint32_t a, uint32_t b, uint8_t blend)"],
+  ["cadd", "i", "iii", "color_add(uint32_t a, uint32_t b, bool preserveCR)"],
+  ["cfade", "i", "iii", "color_fade(uint32_t color, uint8_t amount, bool video)"],
+  ["hsv", "i", "iii", "hsv2rgb_rainbow(uint16_t hue, uint8_t sat, uint8_t val), CHSV to CRGB uses hue << 8; returns 0x00RRGGBB"],
+  ["hsvs", "i", "iii", "hsv2rgb_spectrum(uint16_t hue, uint8_t sat, uint8_t val); returns 0x00RRGGBB"],
+  ["rgb2hsv", "i", "i", "rgb2hsv(color); returns hue16 << 16 | sat << 8 | val"],
+  ["gamma", "i", "ii", "op 0: gamma8(v), 1: gamma8inv(v), 2: gamma32(c), 3: gamma32inv(c)"],
+  ["sin8", "i", "i", "sin8_t(uint8_t); cos8_t(a) is sin8_t(a + 64)"],
+  ["sin16", "i", "i", "sin16_t(uint16_t), signed result; cos16_t(a) is sin16_t(a + 0x4000)"],
+  ["sinf", "f", "f", "sin_t / sin_approx(float)"],
+  ["cosf", "f", "f", "cos_t / cos_approx(float)"],
+  ["mathf", "f", "iff", "op 0: tan_approx(a), 1: powf(a, b), 2: expf(a), 3: logf(a), 4: log10f(a), 5: atan2f(a, b), 6: fmodf(a, b), 7: asinf(a), 8: acosf(a), 9: atanf(a)"],
+  ["sqrt32", "i", "i", "sqrt32_bw(uint32_t)"],
+  ["pn8a", "i", "i", "perlin8(uint16_t x)"],
+  ["pn8b", "i", "ii", "perlin8(uint16_t x, uint16_t y)"],
+  ["pn8c", "i", "iii", "perlin8(uint16_t x, uint16_t y, uint16_t z)"],
+  ["pn16a", "i", "i", "perlin16(uint32_t x)"],
+  ["pn16b", "i", "ii", "perlin16(uint32_t x, uint32_t y)"],
+  ["pn16c", "i", "iii", "perlin16(uint32_t x, uint32_t y, uint32_t z)"],
+  ["bs8", "i", "iiiii", "beatsin8_t(uint16_t bpm, uint8_t low, uint8_t high, uint32_t timebase, uint8_t phase)"],
+  ["bs16", "i", "iiiii", "beatsin16_t(uint16_t bpm, uint16_t low, uint16_t high, uint32_t timebase, uint16_t phase)"],
+  ["bs88", "i", "iiiii", "beatsin88_t(uint16_t bpm88, uint16_t low, uint16_t high, uint32_t timebase, uint16_t phase)"],
+  ["rnd", "i", "", "hw_random(): 32 random bits"],
+  ["alloc", "i", "i", "SEGENV.allocateData(size_t bytes)"],
+  ["millis", "i", "", "millis()"],
+  ["micros", "i", "", "micros()"],
+  ["audio", "i", "i", "getAudioData(): fills the 40 byte block (AUDIO_FIELDS) at the given address; returns 1 if a microphone / sync source is present, 0 if the values are simulated"],
+  ["ps2d", "i", "iiii", "ParticleSystem2D, parameters: operation, address of the system (PARTICLE_FIELDS), a, b. Operation 0: update(), 1: updateFire(), 2: sprayEmit() with the source at address a, returns the number of the particle or -1, 3: applyForce(a, b) to all particles, 4: applyFriction(a) to all particles"],
+  ["ps1d", "i", "iiii", "ParticleSystem1D, the same without operation 1"]
+];
+
 // wfxc/src/module.js
 var LIMITS = { moduleBytes: 32768, fileBytes: 65536, functions: 64, params: 10, locals: 200, functionBytes: 32e3, segmentBytes: 32e3, dataEnd: 6e4, callDepth: 16 };
 var FIRST_DATA = 128;
@@ -9955,6 +10010,7 @@ var ModuleWriter = class {
       for (const b of bytes) out.push(b);
     };
     add(section(0, [...text("wled.meta"), ...encoder.encode(meta)]));
+    add(section(0, [...text("wled.abi"), ABI_VERSION]));
     add(section(1, vector(types)));
     if (importList.length) add(section(2, vector(importList)));
     add(section(3, vector(functionList)));
@@ -10126,60 +10182,6 @@ function check(s, tok, diag) {
   return void 0;
 }
 var DEFAULTS = /* @__PURE__ */ new Set(["sx", "ix", "c1", "c2", "c3", "o1", "o2", "o3", "pal", "m12", "si", "fx", "mi", "rY", "mY", "rev", "of", "gp", "sp", "col", "bri", "transpose"]);
-
-// abi.mjs
-var CTX_END3 = 128;
-var HOST = [
-  ["spc", "v", "ii", "SEGMENT.setPixelColor(int i, uint32_t color)"],
-  ["gpc", "i", "i", "SEGMENT.getPixelColor(int i)"],
-  ["spcxy", "v", "iii", "SEGMENT.setPixelColorXY(int x, int y, uint32_t color)"],
-  ["gpcxy", "i", "ii", "SEGMENT.getPixelColorXY(int x, int y)"],
-  ["fill", "v", "i", "SEGMENT.fill(uint32_t color)"],
-  ["fade", "v", "i", "SEGMENT.fade_out(uint8_t rate)"],
-  ["ftb", "v", "i", "SEGMENT.fadeToBlackBy(uint8_t amount)"],
-  ["fts", "v", "i", "SEGMENT.fadeToSecondaryBy(uint8_t amount)"],
-  ["blur", "v", "ii", "SEGMENT.blur(uint8_t amount, bool smear)"],
-  ["blur2d", "v", "iii", "SEGMENT.blur2D(uint8_t x, uint8_t y, bool smear)"],
-  ["movex", "v", "ii", "SEGMENT.moveX(int delta, bool wrap)"],
-  ["movey", "v", "ii", "SEGMENT.moveY(int delta, bool wrap)"],
-  ["line", "v", "iiiiii", "SEGMENT.drawLine(x0, y0, x1, y1, uint32_t color, bool soft)"],
-  ["circle", "v", "iiiiii", "SEGMENT.drawCircle / fillCircle(cx, cy, uint8_t radius, uint32_t color, bool soft, bool fill)"],
-  ["wu", "v", "iii", "SEGMENT.wu_pixel(uint32_t x, uint32_t y, color): x and y in 1/256 pixel"],
-  ["cfp", "i", "iiiii", "SEGMENT.color_from_palette(uint16_t i, bool mapping, bool moving, uint8_t mcol, uint8_t pbri)"],
-  ["cfpal", "i", "iii", "ColorFromPalette(SEGPALETTE, unsigned index, uint8_t brightness, TBlendType blend)"],
-  ["cfpalm", "i", "iiii", "ColorFromPalette(palette in effect memory: address of 16 x RGB bytes, index, brightness, blend); 0 for a bad address"],
-  ["palget", "v", "i", "copy of SEGPALETTE: writes 16 x RGB bytes (48) to the given address in effect memory"],
-  ["wheel", "i", "i", "SEGMENT.color_wheel(uint8_t pos)"],
-  ["cblend", "i", "iii", "color_blend(uint32_t a, uint32_t b, uint8_t blend)"],
-  ["cadd", "i", "iii", "color_add(uint32_t a, uint32_t b, bool preserveCR)"],
-  ["cfade", "i", "iii", "color_fade(uint32_t color, uint8_t amount, bool video)"],
-  ["hsv", "i", "iii", "hsv2rgb_rainbow(uint16_t hue, uint8_t sat, uint8_t val), CHSV to CRGB uses hue << 8; returns 0x00RRGGBB"],
-  ["hsvs", "i", "iii", "hsv2rgb_spectrum(uint16_t hue, uint8_t sat, uint8_t val); returns 0x00RRGGBB"],
-  ["rgb2hsv", "i", "i", "rgb2hsv(color); returns hue16 << 16 | sat << 8 | val"],
-  ["gamma", "i", "ii", "op 0: gamma8(v), 1: gamma8inv(v), 2: gamma32(c), 3: gamma32inv(c)"],
-  ["sin8", "i", "i", "sin8_t(uint8_t); cos8_t(a) is sin8_t(a + 64)"],
-  ["sin16", "i", "i", "sin16_t(uint16_t), signed result; cos16_t(a) is sin16_t(a + 0x4000)"],
-  ["sinf", "f", "f", "sin_t / sin_approx(float)"],
-  ["cosf", "f", "f", "cos_t / cos_approx(float)"],
-  ["mathf", "f", "iff", "op 0: tan_approx(a), 1: powf(a, b), 2: expf(a), 3: logf(a), 4: log10f(a), 5: atan2f(a, b), 6: fmodf(a, b), 7: asinf(a), 8: acosf(a), 9: atanf(a)"],
-  ["sqrt32", "i", "i", "sqrt32_bw(uint32_t)"],
-  ["pn8a", "i", "i", "perlin8(uint16_t x)"],
-  ["pn8b", "i", "ii", "perlin8(uint16_t x, uint16_t y)"],
-  ["pn8c", "i", "iii", "perlin8(uint16_t x, uint16_t y, uint16_t z)"],
-  ["pn16a", "i", "i", "perlin16(uint32_t x)"],
-  ["pn16b", "i", "ii", "perlin16(uint32_t x, uint32_t y)"],
-  ["pn16c", "i", "iii", "perlin16(uint32_t x, uint32_t y, uint32_t z)"],
-  ["bs8", "i", "iiiii", "beatsin8_t(uint16_t bpm, uint8_t low, uint8_t high, uint32_t timebase, uint8_t phase)"],
-  ["bs16", "i", "iiiii", "beatsin16_t(uint16_t bpm, uint16_t low, uint16_t high, uint32_t timebase, uint16_t phase)"],
-  ["bs88", "i", "iiiii", "beatsin88_t(uint16_t bpm88, uint16_t low, uint16_t high, uint32_t timebase, uint16_t phase)"],
-  ["rnd", "i", "", "hw_random(): 32 random bits"],
-  ["alloc", "i", "i", "SEGENV.allocateData(size_t bytes)"],
-  ["millis", "i", "", "millis()"],
-  ["micros", "i", "", "micros()"],
-  ["audio", "i", "i", "getAudioData(): fills the 40 byte block (AUDIO_FIELDS) at the given address; returns 1 if a microphone / sync source is present, 0 if the values are simulated"],
-  ["ps2d", "i", "iiii", "ParticleSystem2D, parameters: operation, address of the system (PARTICLE_FIELDS), a, b. Operation 0: update(), 1: updateFire(), 2: sprayEmit() with the source at address a, returns the number of the particle or -1, 3: applyForce(a, b) to all particles, 4: applyFriction(a) to all particles"],
-  ["ps1d", "i", "iiii", "ParticleSystem1D, the same without operation 1"]
-];
 
 // sim/validate.js
 var LIMITS2 = {

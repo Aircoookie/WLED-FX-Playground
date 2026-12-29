@@ -67,6 +67,24 @@ index afdf3708b..dbb4fce4d 100644
    //rendering functions
    void render(void);
    void renderParticle(const uint32_t particleindex, const uint8_t brightness, const CRGBW &color, const bool wrap);
+diff --git a/wled00/const.h b/wled00/const.h
+index 788ecfe88..fe83d92d7 100644
+--- a/wled00/const.h
++++ b/wled00/const.h
+@@ -532,6 +532,13 @@ static_assert(WLED_MAX_BUSSES <= 32, "WLED_MAX_BUSSES exceeds hard limit");
+ #define ERR_LOW_WS_MEM  35  // low memory (ws)
+ //#define ERR_LOW_AJAX_MEM 36 // (not used any more) low memory (oappend)
+ #define ERR_LOW_BUF     37  // low memory (LED pixels buffer)
++#define ERR_FX_TIMEOUT  40  // custom effect: frames took too long, effect stopped
++#define ERR_FX_TOO_OLD  41  // custom effect: made for an older version of WLED
++#define ERR_FX_TOO_NEW  42  // custom effect: made for a newer version of WLED
++#define ERR_FX_NO_RAM   43  // custom effect: not enough RAM for its code or data
++#define ERR_FX_BUG      44  // custom effect: stopped by a mistake in its code (e.g. division by zero)
++#define ERR_FX_CRASHED  45  // custom effect: WLED crashed while it was running, effect stays off
++#define ERR_FX_REJECTED 46  // custom effect: file is damaged or not supported
+ #define ERR_SYS_REBOOT      90  // reboot after error, trying to roll back
+ #define ERR_SYS_BROWNOUT    91  // reboot after brownout alert
+ #define ERR_PERSISTENT_THRESHOLD 100 // ToDO: errors below this value are non-persistent; persistent errors stay in the UI until restart
 diff --git a/wled00/wled_effect.cpp b/wled00/wled_effect.cpp
 index 504c5cd24..bea310197 100644
 --- a/wled00/wled_effect.cpp

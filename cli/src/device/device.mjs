@@ -9,7 +9,8 @@ const FIRST_TRY = 2500, TIMEOUT = 8000, SLOW_WIFI = 16, MAX_ANSWER = 1 << 20, MA
 export const FILE_NAME = /^[A-Za-z0-9_-]{1,27}$/;
 const STATUS = {
 	0: 'ok', 1: 'stopped: unreachable code', 2: 'stopped: integer division by zero', 3: 'stopped: a frame took too long (endless loop, or too much work for this number of LEDs)', 6: 'stopped: PartSys is nullptr after the first frame',
-	16: 'stopped: not enough stack', 17: 'stopped: not enough memory', 18: 'stopped by the device', 19: 'not enough memory for the data of the effect in one of the segments', 20: 'the device crashed while this effect ran', 21: 'the stored module was rejected',
+	16: 'stopped: not enough stack', 17: 'stopped: not enough memory', 18: 'stopped by the device', 19: 'not enough memory for the data of the effect in one of the segments', 20: 'the device crashed while this effect ran', 21: 'the module was rejected',
+	22: 'made for an older version of WLED: compile it again with the wledfx that belongs to this version, then install it', 23: 'made for a newer version of WLED: the device needs an update',
 };
 /** 19: other segments may show the effect */
 export const isStopped = status => !!status && status !== 19;
@@ -80,7 +81,7 @@ export class Device {
 		if (status === 404) fail('device', `${this.name} has no support for custom effects. It needs a WLED version with this feature.`);
 		if (!ok) fail('device', `${this.name}: /wfx answered ${status} ${text}`);
 		if (!Array.isArray(answer?.fx)) fail('device', `${this.name}: /wfx did not answer with a list of effects`);
-		const fx = answer.fx.filter(f => f && typeof f === 'object').map(f => ({ id: number(f.id), name: clean(f.name, MAX_NAME), file: clean(f.file, MAX_NAME), sent: { name: string(f.name), file: string(f.file) }, saved: f.saved === true, status: number(f.status), avg: number(f.avg), runs: number(f.runs), wasm: number(f.wasm), code: number(f.code) }));
+		const fx = answer.fx.filter(f => f && typeof f === 'object').map(f => ({ id: number(f.id), name: clean(f.name, MAX_NAME), file: clean(f.file, MAX_NAME), sent: { name: string(f.name), file: string(f.file) }, saved: f.saved === true, status: number(f.status), avg: number(f.avg), runs: number(f.runs), wasm: number(f.wasm), code: number(f.code), ...(f.error && { error: clean(f.error, 100), function: clean(f.function, 24) }) }));
 		return { arch: clean(answer.arch, 20), heap: number(answer.heap), exec: number(answer.exec), fx };
 	}
 	/** An upload or a deletion is answered when the main loop has taken it over, so the list normally shows it at once. Older firmware answers after 300 ms in any case. test gets the list; returns what it returns. */
@@ -98,7 +99,7 @@ export class Device {
 		const { ok, status, answer, text } = await this.#patiently(`/wfx?name=${file}${save ? '&save=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: wasm });
 		if (ok) return { ok: true, id: number(answer?.id), us: number(answer?.us) };
 		if (status === 404 || status === 405) fail('device', `${this.name} has no support for custom effects. It needs a WLED version with this feature.`);
-		return { ok: false, status, error: text || `HTTP ${status}`, ...(answer?.pos !== undefined && { pos: number(answer.pos) }) };
+		return { ok: false, status, error: text || `HTTP ${status}`, ...(answer?.pos !== undefined && { pos: number(answer.pos) }), ...(answer?.status && { reason: `${STATUS[answer.status] ?? 'code ' + number(answer.status)}`, function: clean(answer.function, 24) }) };
 	}
 
 	/** @param name of the file, as in the list. It can contain more characters than those of uploads, if somebody has copied the file to the device */
@@ -157,6 +158,6 @@ function describeInfo(answer) {
 export function describeEffect(f) {
 	return {
 		name: f.name, id: f.id, ...(f.file && { file: f.file }), stored: !!f.saved,
-		state: STATUS[f.status] ?? `stopped, code ${f.status}`, ok: !f.status, ...(f.status && { status: f.status }), frameTimeUs: Math.round(f.avg), frames: f.runs, wasmBytes: f.wasm, codeBytes: f.code,
+		state: STATUS[f.status] ?? `stopped, code ${f.status}`, ok: !f.status, ...(f.status && { status: f.status }), ...(f.error && { error: f.error }), ...(f.function && { function: f.function }), frameTimeUs: Math.round(f.avg), frames: f.runs, wasmBytes: f.wasm, codeBytes: f.code,
 	};
 }

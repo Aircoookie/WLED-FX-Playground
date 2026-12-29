@@ -90,6 +90,7 @@ export async function mockWled({ w = 60, h = 1, name = 'mock', support = true, b
 				if (mock.isFull) return send(507, { error: 'file system full', pos: 0 });
 				if (raw.length > MAX_FILE_BYTES) return send(413, { error: 'module too large', pos: 0 });
 				if (!/^[A-Za-z0-9_-]{1,27}$/.test(file)) return send(400, { error: 'bad file name', pos: 0 });
+				if (mock.refuse) return send(400, mock.refuse);
 				try { judge.load(new Uint8Array(raw)); } catch (e) { return send(400, { error: e.message, pos: e.pos ?? 0 }); }
 				const module = new Uint8Array(raw), { meta = '' } = readModule(module), title = parseMeta(meta).name;
 				if (effectNames.some(n => n.toLowerCase() === title.toLowerCase())) return send(400, { error: 'name of a built-in effect', pos: 0 });

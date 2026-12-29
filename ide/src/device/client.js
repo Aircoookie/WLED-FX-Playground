@@ -5,8 +5,11 @@ const MAX_EFFECTS = 255;                       // WLED numbers effects with one 
 const REPEAT_MS = [1200, 4000];                // if there is no answer by then, the request is sent again
 const SLOW_WIFI = 4;                           // bytes per ms with a weak signal: an upload gets that much more time, because a repetition makes it even slower. (An S3 at -90 dBm took up to 15 s for 17 kB)
 const ODD_ANSWER = 'The device sent an answer that this page does not understand.';
-const STATUS = { ...TRAPS, 17: 'not enough memory', 19: 'not enough memory for the data of the effect in one of the segments', 20: 'the device crashed while this effect was running', 21: 'the device rejected the stored file' };
-export const statusText = code => code ? STATUS[code] || 'error ' + code : '';
+const STATUS = { ...TRAPS, 17: 'not enough memory', 19: 'not enough memory for the data of the effect in one of the segments', 20: 'the device crashed while this effect was running', 21: 'the stored file is damaged or not supported', 22: 'it was made for an older version of WLED', 23: 'it was made for a newer version of WLED' };
+const TOO_OLD = 22, TOO_NEW = 23;
+// error, function: only with rejected files, see SPEC section 6
+export const statusText = (code, { error, function: name } = {}) => code ? (STATUS[code] || 'error ' + code) + (code >= TOO_OLD && name ? ` (function "${name}")` : code === 21 && error ? ` (${error}${name ? ` "${name}"` : ''})` : '') : '';
+export const isOutdated = code => code === TOO_OLD;
 export const isStopped = code => !!code && code !== 19;         // 19: other segments may show the effect
 
 export class DeviceError extends Error {
@@ -49,10 +52,13 @@ export class Device {
 		finally { timers.forEach(clearTimeout); abort.abort(); }
 		const { ok, status, body } = answer;
 		if (ok) return body;
-		let text = body;
-		try { ({ error: text = text, pos } = JSON.parse(text)); } catch { /* plain text */ }
+		let text = body, problem, name;
+		try { ({ error: text = text, pos, status: problem, function: name } = JSON.parse(text)); } catch { /* plain text */ }
 		if (status === 401) text = 'The device is locked. Enter the PIN on its settings page, then try again.';
 		else if (status === 403) text = this.#whyRefused();
+		else if (problem === TOO_NEW) text = `This effect needs ${name ? `the function "${name}", which` : 'something that'} the WLED on this device does not have yet. Update WLED on the device.`;
+		else if (problem && name && problem !== TOO_OLD) text = `This effect needs the function "${name}", but the WLED on this device was built without it.`;
+		else if (problem === TOO_OLD) text = `This page is older than the WLED on this device${name ? ` (function "${name}")` : ''}. Install the matching fxedit.htm on the device.`;
 		else if (/^file system/.test(text)) text = 'The file system of the device is full. Delete something there first, for example effects that you no longer need.';
 		else if (/^not enough memory/.test(text)) text = 'The device has not enough free memory for this effect.' + (/loaded again/.test(text) ? ' It goes on with the stored version.' : /is gone/.test(text) ? ' The version that was running had to be removed.' : '');
 		else if (status === 503 || text === 'busy') text = 'The device is busy. Try again in a moment.';

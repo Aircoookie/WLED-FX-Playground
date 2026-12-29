@@ -47,8 +47,11 @@ export function renderText(file, result, picturePath) {
 	return lines.join('\n');
 }
 
+/** The device did not take the effect */
+export const refusedText = r => `${r.device} refused "${r.name}": ${r.refused ?? r.onDevice.state}${r.function ? ` "${r.function}"` : ''}${r.reason ? `, ${r.reason}` : ''}`;
+
 export function previewText(r, picturePath) {
-	if (r.refused) return `${r.device} refused "${r.name}": ${r.refused}`;
+	if (r.refused) return refusedText(r);
 	const d = r.onDevice, lines = [`"${r.name}" on ${r.device}: ${d.state}`];
 	if (d.frameTimeUs !== undefined) lines.push(`time per frame on the device: ${d.frameTimeUs} us, ${d.devicesFps ? `${d.devicesFps} frames per second, ` : ''}${d.codeBytes} bytes of code in its memory`);
 	if (r.statistics) lines.push(...statisticsLines(r.statistics, r.size));

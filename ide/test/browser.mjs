@@ -664,6 +664,62 @@ const tests = {
 		await page.until(`/^Again: not enough memory for the data/.test(${time})`, 5000, 'message about the memory');
 		check(/no memory/.test(await page.eval(`document.getElementById('devList').textContent`)), 'list: ' + await page.eval(`document.getElementById('devList').textContent`));
 	},
+	async 'device: effects for another version of WLED'({ page, mock, isFile }) {
+		if (isFile) return 'not possible from disk';
+		const text = id => `document.getElementById('${id}').textContent`, buttons = name => page.eval(`[...document.querySelectorAll('#devList [aria-label$=" ${name}"]')].map(b => b.textContent)`);
+		const make = async (name, status, more) => {                          // as if the firmware was updated
+			await setText(page, effect('  SEGMENT.fill(RED);', name + '@;;;12'));
+			await page.eval(`document.getElementById('devSave').click()`);
+			await page.until(`${text('devMessage')}.startsWith('Saved: ${name},')`);
+			Object.assign(mock.effects.find(e => e.name === name), { status, ...more });
+			await page.until(`/${status === 22 ? 'outdated' : 'stopped'}/.test(${text('devList')})`, 5000, 'state in the list');
+			return mock.effects.find(e => e.name === name);
+		};
+		const old = await make('Old', 22, { error: 'unknown host function', function: 'xyz' });
+		check(/made for an older version of WLED \(function "xyz"\)/.test(await page.eval(text('devTime'))), await page.eval(text('devTime')));
+		equal(await buttons('Old'), ['Update', 'Edit', 'Delete'], 'buttons');
+		const shown = mock.segment.fx, before = await page.eval('wledfx.getSource()');
+		await press(page, 'Update', 'Old');
+		await page.until(`${text('devMessage')} === 'Updated: Old.'`);
+		equal([old.status, old.saved, old.file, mock.segment.fx, await page.eval('wledfx.getSource()') === before], [0, true, 'old', shown, true], 'after the update');
+		await page.until(`!/outdated/.test(${text('devList')})`);
+		equal(await buttons('Old'), ['Show', 'Edit', 'Delete'], 'buttons after the update');
+
+		const { compile } = await import('../../wfxc/wfxc.js'), withText = async body => {   // a stored module whose text does not compile any more, or without its text
+			const { deflateRawSync } = await import('node:zlib'), wasm = compile(effect('  SEGMENT.fill(RED);', 'Old@;;;12')).wasm, packed = body ? deflateRawSync(Buffer.from(body)) : null;
+			const leb = n => n < 128 ? [n] : [n & 127 | 128, ...leb(n >> 7)], section = packed && [...Buffer.from('\x08wled.src'), ...packed];
+			mock.files.set('old', Buffer.concat([wasm, ...(section ? [Buffer.from([0, ...leb(section.length), ...section])] : [])]));
+			Object.assign(old, { status: 22, error: 'made for an older version of WLED', function: '' });
+			await page.until(`/outdated/.test(${text('devList')})`);
+			await press(page, 'Update', 'Old');
+		};
+		await withText('');
+		await page.until(`/saved without its source code/.test(${text('devMessage')})`);
+		Object.assign(old, { status: 0, error: undefined });
+		await page.until(`!/outdated/.test(${text('devList')})`);
+		await withText(effect('  SEGMENT.gone(RED);', 'Old@;;;12'));
+		await page.until(`/needs a change/.test(${text('devMessage')}) && /gone/.test(wledfx.getSource())`);
+		equal(old.status, 22, 'nothing was sent');
+		await page.eval(`wledfx.openExample('comet')`);
+		await withText(effect('  SEGMENT.fill(RED);', 'Stranger@;;;12'));
+		await page.until(`/contains the text of another effect, "Stranger"/.test(${text('devMessage')}) && /Stranger/.test(wledfx.getSource())`);
+		equal([old.status, mock.effects.some(e => e.name === 'Stranger')], [22, false], 'another effect was not sent');
+		let seed = 1; const noise = Array.from({ length: 80000 }, () => String.fromCharCode(48 + (seed = seed * 16807 % 2147483647) % 74)).join('').replaceAll('\\', '/');
+		await withText(`// ${noise}\n` + effect('  SEGMENT.fill(RED);', 'Old@;;;12'));
+		await page.until(`/too large to be stored together with its text/.test(${text('devMessage')})`, 8000, 'text that does not fit');
+		equal([old.status, mock.files.get('old').length > 40000], [22, true], 'the text is still on the device');
+		await page.eval(`wledfx.openExample('comet')`);
+
+		const newer = await make('Newer', 23, { error: 'unknown host function', function: 'abc' });
+		equal([await buttons('Newer'), newer.status], [['Show', 'Edit', 'Delete'], 23], 'an update of the effect does not help');
+		try {
+			for (const [status, expected] of [[22, 'This page is older than the WLED on this device \\(function "abc"\\)'], [23, 'needs the function "abc", which the WLED on this device does not have'], [21, 'needs the function "abc", but the WLED on this device was built without it']]) {
+				mock.refuse = { error: 'unknown host function', status, function: 'abc' };
+				await page.eval(`document.getElementById('devTry').click()`);
+				await page.until(`/^Not sent: .*${expected}/.test(${text('devMessage')})`, 5000, 'answer to an upload');
+			}
+		} finally { mock.refuse = null; }
+	},
 	async 'device: live mode sends only what the preview has drawn'({ page, mock, isFile }) {
 		if (isFile) return 'not possible from disk';
 		const uploads = () => mock.requests.filter(r => r.method === 'POST' && r.path.startsWith('/wfx')).length, start = uploads();

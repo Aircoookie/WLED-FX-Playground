@@ -149,6 +149,15 @@ extern const WfxHostFn wfxHost[] = {
 #endif
 };
 extern const unsigned wfxHostCount = sizeof(wfxHost) / sizeof(wfxHost[0]);
+bool wfxIsLeftOut(const char* function) {
+#ifdef WLED_DISABLE_PARTICLESYSTEM2D
+  if (!strcmp(function, "ps2d")) return true;
+#endif
+#ifdef WLED_DISABLE_PARTICLESYSTEM1D
+  if (!strcmp(function, "ps1d")) return true;
+#endif
+  return false;
+}
 
 // ---------- one frame ----------
 static void fillContext(const Segment& s) {
@@ -178,9 +187,10 @@ int wfxRunFrame(WfxModule& mod, uint32_t generation) {
     // While call is 0 the buffer may still be the one of the previous effect
     if (!header || !seg.call || seg.dataSize() < wfxInstBytes(need) || header[WFX_HDR_GEN] != generation || need > header[0]) {
       uint32_t call = seg.call; seg.call = 1;                // the instance is initialised below, no need to clear it twice
+      const byte otherError = errorFlag;
       bool ok = seg.allocateData(wfxInstBytes(need)); seg.call = call;
       if (!ok) {
-        if (need == mod.heapBase) { if (before) p_free(before); return WFX_NO_MEMORY; }
+        if (need == mod.heapBase) { errorFlag = otherError; if (before) p_free(before); return WFX_NO_MEMORY; }   // the caller reports it, and not in every frame
         denied = need; need = mod.heapBase; continue;        // the effect gets "false" from allocateData(), like a built-in one
       }
       wfxInstInit(mod, seg.data, need); header = (uint32_t*)seg.data; header[WFX_HDR_GEN] = generation;

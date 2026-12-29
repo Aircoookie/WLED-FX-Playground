@@ -170,7 +170,7 @@ export class Workshop {
 }
 
 /** Result for an upload that the device did not take. status: of HTTP, 503 busy, 507 no room */
-const refusal = (device, meta, { error, status, pos }) => ({ ok: false, device: device.name, name: meta.name, refused: error, status, ...(pos !== undefined && { pos }) });
+const refusal = (device, meta, { error, status, pos, reason, function: missing }) => ({ ok: false, device: device.name, name: meta.name, refused: error, status, ...(pos !== undefined && { pos }), ...(reason && { reason }), ...(missing && { function: missing }) });
 
 const SEGMENT_KEYS = ['fx', 'sx', 'ix', 'pal', 'c1', 'c2', 'c3', 'o1', 'o2', 'o3', 'si', 'm12', 'col', 'on', 'bri', 'frz'];
 const pick = (object, keys) => Object.fromEntries(keys.filter(k => object[k] !== undefined).map(k => [k, object[k]]));

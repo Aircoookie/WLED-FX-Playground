@@ -118,6 +118,19 @@ test('a stored effect without its source', async () => {
 	assert.equal((await run(['install', good, '--overwrite', '--json'])).json.warning, undefined);
 });
 
+test('effects for another version of WLED', async () => {
+	const { wled, run } = await setup();
+	assert.equal((await run(['install', good])).code, 0);
+	Object.assign([...wled.effects.values()][0], { status: 22, error: 'unknown host function', function: 'xyz\u001b[2J' });
+	const old = (await run(['list', '--json'])).json.effects[0];
+	assert.match(old.state, /made for an older version of WLED/);
+	assert.deepEqual([old.ok, old.status, old.error, old.function], [false, 22, 'unknown host function', 'xyz [2J']);
+	wled.refuse = { error: 'unknown host function', pos: 9, status: 23, function: 'xyz' };
+	const refused = await run(['install', good, '--overwrite']), json = (await run(['preview', good, '--seconds', '1', '--json'])).json;
+	assert.match(refused.text + refused.errors, /refused .*unknown host function "xyz", made for a newer version of WLED/);
+	assert.deepEqual([refused.code !== 0, json.ok, json.function], [true, false, 'xyz']);
+});
+
 test('the device is full, busy or short of memory: that is no error of the effect', async () => {
 	const { wled, run } = await setup(), busy = await setup({ busy: 99 });
 	wled.isFull = true;
