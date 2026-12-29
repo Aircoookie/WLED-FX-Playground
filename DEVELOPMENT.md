@@ -29,6 +29,7 @@ Install a file at `http://<address>/update`. If WLED says that the release name 
 | `wfxc/`, `prelude/` | C++ compiler in JavaScript, headers with the API of `FX.cpp` and the particle systems |
 | `host/`, `sim/` | WLED's own drawing code compiled to WebAssembly, simulator around it |
 | `ide/`, `editor/` | sources of the editor, and the finished page |
+| `examples/` | effects to try and learn from, with pictures |
 | `cli/`, `ai/` | command line tool with MCP server, reference texts, skill, guide for users, trial with AI models |
 | `device/custom_fx/` | the usermod |
 | `jit/` | the compiler from WebAssembly to machine code with its tests (`device/custom_fx/` contains the same sources) |

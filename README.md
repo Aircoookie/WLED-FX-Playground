@@ -7,6 +7,8 @@
 
 Write [WLED](https://github.com/wled/WLED) effects in C++ in your browser, see them at once, and run them on an ESP32 without flashing new firmware.
 
+<p align="center"><img src="docs/editor.png" alt="The editor: C++ code on the left, preview of a matrix, sliders and upload buttons on the right" width="800"></p>
+
 The browser compiles the effect to a small WebAssembly file. The ESP32 runs this file in a sandbox, either in an interpreter or translated to machine code on the chip.
 
 > [!WARNING]
@@ -32,6 +34,8 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
    The `_compiler.bin` files for ESP32 and S3 use machine code instead. They are faster but more experimental.
 2. Upload the editor page [`editor/fxedit.htm.gz`](editor/fxedit.htm.gz) at `http://<address>/edit`.
 3. Open `http://<address>/fxedit.htm`, choose an example with **+** and click **Try on device**.
+
+**More effects:** [`examples/`](examples) contains a model railway for a 64×64 matrix and five effects for strips, four of which also have a matrix version. Open them in the editor with **+** > **Open file ...**.
 
 **With an AI:** [Write effects with AI](ai/write-effects-with-ai.md) explains the ways for chatbots, coding agents and MCP.
 
