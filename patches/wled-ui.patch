@@ -1,0 +1,148 @@
+diff --git a/package-lock.json b/package-lock.json
+index 076b759f3..f156e3085 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "wled",
+-  "version": "17.0.0-devV5",
++  "version": "17.0.0-devV5fxpl",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "wled",
+-      "version": "17.0.0-devV5",
++      "version": "17.0.0-devV5fxpl",
+       "license": "ISC",
+       "dependencies": {
+         "@gfx/zopfli": "^1.0.15",
+diff --git a/package.json b/package.json
+index f13477272..88d85246e 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "wled",
+-  "version": "17.0.0-devV5",
++  "version": "17.0.0-devV5fxpl",
+   "description": "Tools for WLED project",
+   "main": "tools/cdata.js",
+   "directories": {
+diff --git a/wled00/data/index.css b/wled00/data/index.css
+index 41cb9b72e..a47310425 100644
+--- a/wled00/data/index.css
++++ b/wled00/data/index.css
+@@ -504,7 +504,7 @@ button {
+ 	z-index: 1;
+ 	/*overflow: visible;*/
+ 	border-radius: 0 0 16px 16px;
+-	max-width: 220px;
++	max-width: 280px;
+ 	height: 54px;
+ 	line-height: 1.5;
+ 	padding-bottom: 8px;
+diff --git a/wled00/data/index.htm b/wled00/data/index.htm
+index 6b7853fe3..effecd6f2 100644
+--- a/wled00/data/index.htm
++++ b/wled00/data/index.htm
+@@ -147,6 +147,12 @@
+ 				</button>
+ 				<div class="iconlabel">Palettes</div>
+ 			</div>
++			<div id="btnFxEdit" class="hide">
++				<button class="btn btn-xs" title="Custom effect editor" type="button" onclick="window.location.href=getURL('/fxedit.htm')">
++				<i class="icons btn-icon">&#9655;</i>
++				</button>
++				<div class="iconlabel">Custom FX</div>
++			</div>
+ 		</div>
+ 
+ 		<p class="labels hd" id="pall"><i class="icons sel-icon" onclick="tglHex()">&#xe2b3;</i> Color palette</p>
+@@ -202,6 +208,10 @@
+ 						<input type="checkbox" data-flt="&#9835;" onchange="filterFx();">
+ 						<span class="checkmark"></span>
+ 					</label>
++					<label id="filterCustom" title="Custom" class="check fchkl">&#9655;
++						<input type="checkbox" data-flt="&#9655;" onchange="filterFx();">
++						<span class="checkmark"></span>
++					</label>
+ 				</div>
+ 			</div>
+ 			<div id="fxlist" class="list">
+diff --git a/wled00/data/index.js b/wled00/data/index.js
+index 11549b74e..43e4c18df 100644
+--- a/wled00/data/index.js
++++ b/wled00/data/index.js
+@@ -18,6 +18,7 @@ var tr = 7;
+ var d = document;
+ const ranges = RangeTouch.setup('input[type="range"]', {});
+ var palettesData;
++var customFx = []; // names of the effects that were added with the custom effect editor
+ var pJson = {}, eJson = {}, lJson = {};
+ var plJson = {}; // array of playlists
+ var pN = "", pI = 0, pNum = 0;
+@@ -291,6 +292,7 @@ function onLoad()
+ 	(async ()=>{
+ 		try {
+ 			await loadPalettes();        // loads base palettes and builds #pallist (safe first)
++			await loadCustomFX();        // gets the names of custom effects (marked in the effect list)
+ 			await loadFX();              // loads fx data and populates effect list
+ 			await requestJson();         // updates info variables
+ 			await loadPalettesData();    // fills palettesData[] for previews
+@@ -299,6 +301,7 @@ function onLoad()
+ 			else await loadPresets();    // load and populate presets
+ 			if (cfg.comp.css) await loadSkinCSS('skinCss');
+ 			if (!ws) makeWS();
++			await showFxEditor();        // shows the button if the editor is installed
+ 		} catch(e) {
+ 			showToast("Init failed: " + e, true);
+ 		}
+@@ -544,6 +547,26 @@ async function loadPalettes(retry=0) {
+ 	});
+ }
+ 
++// Gets the names of custom effects. The list stays empty if the firmware has no custom_fx usermod
++async function loadCustomFX() {
++	try {
++		const res = await fetch(getURL('/wfx'), {method: 'get'});
++		customFx = res.ok ? (await res.json()).fx.map((ef) => ef.name) : [];
++	} catch(e) {
++		customFx = [];
++	}
++}
++
++// Shows the "Custom FX" button if the custom effect editor is in the file system
++async function showFxEditor() {
++	try {
++		const res = await fetch(getURL('/fxedit.htm'), {method: 'head'});
++		gId('btnFxEdit').classList.toggle('hide', !res.ok);
++	} catch(e) {
++		console.log("No custom effect editor.", e);
++	}
++}
++
+ async function loadFX(retry=0) {
+ 	return new Promise((resolve) => {
+ 		fetch(getURL('/json/fxmap'), {method: 'get'})
+@@ -932,6 +955,7 @@ function populateEffects()
+ 			if (m.includes('v')) nm += "&#9834;"; // volume effects
+ 			if (m.includes('f')) nm += "&#9835;"; // frequency effects
+ 		}
++		if (customFx.includes(name)) nm += "&#9655;"; // custom effects
+ 		html += generateListItemHtml('fx',name,nm,'setFX','',fd,ef["id"]); // the tooltip shows the effect index
+ 	}
+ 
+diff --git a/wled00/wled_metadata.cpp b/wled00/wled_metadata.cpp
+index ebd88b056..bafb99fee 100644
+--- a/wled00/wled_metadata.cpp
++++ b/wled00/wled_metadata.cpp
+@@ -5,7 +5,7 @@
+ #ifndef WLED_VERSION
+   #warning WLED_VERSION was not set - using default value of 'dev'
+   //#define WLED_VERSION dev
+-  #define WLED_VERSION 17.0.0-devV5  // ToDO: remove once that set_metadata.py is fixed for V5
++  #define WLED_VERSION 17.0.0-devV5fxpl  // ToDO: remove once that set_metadata.py is fixed for V5
+   #if !defined(WLED_REPO)
+     #define WLED_REPO "wled/wled"    // ToDO: remove once that set_metadata.py is fixed for V5
+   #endif

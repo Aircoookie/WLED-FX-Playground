@@ -34,7 +34,7 @@ Install a file at `http://<address>/update`. If WLED says that the release name 
 | `device/custom_fx/` | the usermod |
 | `jit/` | the compiler from WebAssembly to machine code with its tests (`device/custom_fx/` contains the same sources) |
 | `security-review/` | prompt for an independent review of the code that runs on the chip, notes for the reviewer, `prepare.sh` makes the folder for it |
-| `patches/` | `wled.patch`: the change in the WLED core (28 lines added, 11 removed). `wled-measuring.patch`, `measuring/`: only for measuring builds. |
+| `patches/` | `wled.patch`: the change in the WLED core (28 lines added, 11 removed). `wled-ui.patch`: optional changes in WLED's web page, see [below](#custom-effects-in-wleds-web-page). `wled-measuring.patch`, `measuring/`: only for measuring builds. |
 | `platformio_override.ini` | the build environments that were used |
 | `package.json`, `tools.mjs` | packages for building and testing, and where the scripts look for them |
 | `tests/` | the 219 built-in effects as single files, reference pictures, tests. |
@@ -46,12 +46,13 @@ Install a file at `http://<address>/update`. If WLED says that the release name 
 git clone https://github.com/wled/WLED && cd WLED
 git fetch origin pull/6143/head && git checkout 2621ae49d
 git apply ../WLED-FX-Playground/patches/wled.patch
+git apply ../WLED-FX-Playground/patches/wled-ui.patch
 cp -r ../WLED-FX-Playground/device/custom_fx usermods/
 cp ../WLED-FX-Playground/platformio_override.ini .
 npm ci && npm run build && pio run -e norm_esp32_int
 ```
 
-The commands expect this repository next to the new clone of WLED. Use a fresh clone: the fifth line would replace a `platformio_override.ini` of your own.
+The commands expect this repository next to the new clone of WLED. Use a fresh clone: the sixth line would replace a `platformio_override.ini` of your own.
 
 Environments with `wfx_`, `iram_` and `_vm` in the name are for measuring. They also need `wled-measuring.patch`, and those for the ESP32 need `patches/measuring/WFX_BENCH_4MB.csv` in `tools/`.
 `wfx_w3_esp32` compares with [wasm3](https://github.com/wasm3/wasm3): it needs `patches/measuring/bench_wasm3` in `usermods/`, and in there the files of wasm3's folder `source/` (commit 28ecb9af6 was used).
@@ -67,6 +68,14 @@ Page, tool and texts belong together. After a change: once `npm install` in this
 The new page is in `ide/dist/`. Copy it to `editor/`: `cp ide/dist/fxedit.htm ide/dist/fxedit.htm.gz editor/`.
 Only after a change in `wfxc/src`, `prelude/`, `host/`, `abi.mjs` or `device/custom_fx/wfx_particles.h`: `node host/build.mjs && node wfxc/build.mjs` before that; `npm test` notices if it was forgotten. `host/` needs WLED's sources
 (`WLED=<path>/wled00`, default: `../WLED`, with the pull request above). `tools.mjs` shows how builds and tests find their tools.
+
+### Custom effects in WLED's web page
+
+`patches/wled-ui.patch` is independent of `wled.patch`, but needs the page of pull request 6143. The files in `firmware/` were built without it. It
+
+- adds the button "Custom FX" (▷) next to "Palettes". It opens the editor and is only visible if the device has the file `fxedit.htm` or `fxedit.htm.gz`
+- marks custom effects with ▷ in the effect list, and adds ▷ to the filters. The names come from `/wfx`, so other effects from usermods get no mark
+- changes the version to `17.0.0-devV5fxpl`. WLED's page therefore treats it as an upgrade: it asks whether to report it, or follows the choice that was stored before
 
 ## Tests
 
