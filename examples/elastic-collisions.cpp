@@ -92,9 +92,11 @@ struct MBSphere {
   // Update the sphere's position
   void update(nfixed dt) { x += fixedMult(vx, dt); y += fixedMult(vy, dt); }
 
-  // Detect if two circles are colliding (simple distance check)
+  // Detect if two circles are colliding (simple distance check). Comparing the squares needs no root.
   bool areSpheresColliding(const MBSphere &sp) const {
-    return fixedDist(sp.x - x, sp.y - y) <= radius + sp.radius;
+    const int32_t dx = (sp.x - x) >> 8, dy = (sp.y - y) >> 8, dist = (radius + sp.radius) >> 8;  // Q24.8
+    if (abs(dx) > dist || abs(dy) > dist) return false;         // From here on, the squares fit into 32 bits.
+    return dx * dx + dy * dy <= dist * dist;
   }
 
   /* Make sure two spheres haven't gotten too close.
@@ -206,13 +208,19 @@ struct MBSphere {
     lowY  = MAX(lowY, 0);
     highY = MIN(highY, gridH);
 
+    // Squares of the radii where the soft edge starts and ends. Only pixels between them need a root.
+    const int32_t inner = edge0 > 0 ? (edge0 >> 8) * (edge0 >> 8) : -1;
+    const int32_t outer = (edge1 >> 8) * (edge1 >> 8);
     const uint32_t sphereColor = SEGMENT.color_from_palette(colorIdx, false, true, 255);
     for (int lY = lowY; lY < highY; lY++) {
       for (int lX = lowX; lX < highX; lX++) {
         // Distance of the pixel center from the circle center
         const nfixed pixelX = (lX << SPHERE_PREC_SHIFT) + halfPixel;
         const nfixed pixelY = (lY << SPHERE_PREC_SHIFT) + halfPixel;
-        const nfixed dist = fixedDist(pixelX - x, pixelY - y);
+        const int32_t dx = (pixelX - x) >> 8, dy = (pixelY - y) >> 8;  // Q24.8
+        const int32_t square = dx * dx + dy * dy;
+        if (square >= outer) continue;
+        const nfixed dist = square <= inner ? 0 : sqrt32_bw(square) << 8;
 
         // Compute anti-aliasing weight
         const nfixed alpha = (1 << SPHERE_PREC_SHIFT) - smoothstep(edge0, edge1, dist);
