@@ -40,6 +40,8 @@ input[type=checkbox], input[type=radio] { width: 17px; height: 17px; margin: 0; 
 /* ---- header ---- */
 header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--c2); }
 h1 { flex: none; margin: 0 6px; }
+#btnBack { flex: none; width: 32px; padding: 0; }
+#btnBack svg { display: block; margin: auto; }
 h1 img { display: block; image-rendering: pixelated; }
 #tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .tab { display: flex; align-items: center; border-radius: 16px; background: transparent; flex: none; max-width: 210px; }

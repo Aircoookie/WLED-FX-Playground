@@ -926,7 +926,7 @@ const tests = {
 		await page.until(isRunning);
 		for (const size of [{ width: 320, height: 640, mobile: true }, DESKTOP]) {
 			await page.resize(size);
-			equal(await page.eval(`(() => { const r = document.getElementById('btnBack').getBoundingClientRect(), add = document.getElementById('btnFile').getBoundingClientRect(); return r.left >= 0 && r.width >= 32 && add.right <= innerWidth; })()`), true, 'fits into ' + size.width);
+			equal(await page.eval(`(() => { const r = document.getElementById('btnBack').getBoundingClientRect(), file = document.getElementById('btnFile').getBoundingClientRect(); return r.left >= file.right && r.width >= 32 && r.right <= innerWidth; })()`), true, 'fits into ' + size.width);
 		}
 		await page.click('#btnBack');
 		await page.until(`location.pathname === '/'`);
