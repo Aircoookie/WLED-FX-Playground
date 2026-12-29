@@ -1,0 +1,68 @@
+=== shadowed names
+static int x = 1; int f(int x) { { int x = 5; x++; } return x; } struct P { int x; int g(int y) { int x = y; return x + this->x; } int h() { return x + ::x; } }; void mode_t() { int x = x = 3; out(0, x); out(1, ::x); out(2, f(9)); P p{7}; out(3, p.g(1)); out(4, p.h()); for (int x = 0; x < 2; x++) { { int x = 100; out(5, x); } } out(6, x); }
+=== pointer arithmetic
+void mode_t() { static uint16_t t[10]; for (int i = 0; i < 10; i++) t[i] = i * 11; uint16_t* p = t + 3; out(0, *p); out(1, p[2]); out(2, p[-1]); out(3, *(p + 1)); out(4, p - t); p += 4; out(5, *p); p -= 2; out(6, *p--); out(7, *--p); out(8, *p++); out(9, *p); uint16_t* e = &t[10]; out(10, e - p); int s = 0; for (uint16_t* q = t; q != e; ++q) s += *q; out(11, s); for (uint16_t* q = e; q-- > t;) s -= *q; out(12, s); out(13, p > t); out(14, p == &t[4]); out(15, (uint8_t*)e - (uint8_t*)t); out(16, 2[t]); out(17, *(uint8_t*)(t + 9)); int d = t - e; out(18, d); out(19, d / 2); out(20, &t[3] <= p); }
+=== memmove and overlapping copies
+void mode_t() { uint8_t t[8]; for (int i = 0; i < 8; i++) t[i] = i; memmove(t + 2, t, 5); for (int i = 0; i < 8; i++) out(i, t[i]); memmove(t, t + 1, 6); for (int i = 0; i < 8; i++) out(i, t[i]); memset(t + 1, 0x1FF, 2); out(9, t[1] + t[2] + t[3]); }
+=== string literals
+void mode_t() { const char* s = "ab" "cd"; out(0, s[2]); out(1, sizeof("ab" "cd")); out(2, "xyz"[1]); const char* t = "a\tb\\\"\x41" "1\0z"; for (int i = 0; i < 10; i++) out(10 + i, t[i]); out(3, *s++); out(4, *s); char b[] = {'h', 'i', 0}; out(5, b[1]); }
+=== text with bytes above 127
+void mode_t() { const char* s = "ä"; out(0, (uint8_t)s[0]); out(1, (uint8_t)s[1]); out(2, sizeof("ä")); }
+=== text with bytes above 255
+void mode_t() { const char* s = "€x"; out(0, (uint8_t)s[0]); out(1, (uint8_t)s[1]); out(2, sizeof("€x")); }
+=== character above 127
+void mode_t() { char c = 'ä'; out(0, c); }
+=== raw string
+void mode_t() { const char* s = R"(a\n"b)"; out(0, s[1]); }
+=== octal escapes
+void mode_t() { out(0, sizeof("\1234")); out(1, "\1234"[0]); out(2, "\12"[0]); out(3, "\08"[1]); }
+=== line continuation in a comment
+void mode_t() { int a = 1; // comment \
+ a = 2;
+ out(0, a); }
+=== line continuation in code and in a macro
+#define TWO(a) a + \
+  a
+void mode_t() { int a = 1; a = TW\
+O(a); out(0, a); }
+=== block comments
+void mode_t() { int a = 6/* x // y */ /2; out(0, a); /* " */ out(1, 1); // */
+ out(2, 2); int b = a /*x*// 1; out(3, b); }
+=== trigraph and digraph
+void mode_t() <% int a<:2:> = {1, 2}; out(0, a<:1:>); %>
+=== alternative tokens
+void mode_t() { bool a = true and not false; out(0, a); out(1, 5 bitand 4); out(2, 5 xor 4); out(3, compl 0); out(4, a or false); int k = 6; k and_eq 3; out(5, k); out(6, a not_eq 1); }
+=== identifiers like object members
+int toString(int x) { return x + 1; } int valueOf = 3; struct constructor { int hasOwnProperty; }; void mode_t() { constructor c{5}; int isPrototypeOf = 7; out(0, toString(3)); out(1, valueOf); out(2, c.hasOwnProperty); out(3, isPrototypeOf); }
+=== statement that starts with such a name
+static int n = 0; void toString(int x) { n += x; } void valueOf() { n += 10; } void hasOwnProperty() { n += 100; } void mode_t() { toString(3); valueOf(); hasOwnProperty(); out(0, n); }
+=== statement starts with constructor
+static int n = 0; void constructor(int x) { n += x; } void mode_t() { constructor(3); out(0, n); }
+=== assignment that starts with such a name
+void mode_t() { int constructor = 1; constructor = 5; constructor++; out(0, constructor); int toString = 2; toString += 3; out(1, toString); int __proto__ = 4; __proto__ = 9; out(2, __proto__); int valueOf; valueOf = 6; out(3, valueOf); }
+=== struct members with such names
+struct P { int toString; int constructor; int __proto__; int valueOf() { return 5; } }; void mode_t() { P p{1, 2, 3}; out(0, p.toString); out(1, p.constructor); out(2, p.__proto__); out(3, p.valueOf()); }
+=== macros with such names
+#define toString 5
+#define constructor(x) x + 1
+#define __proto__ 7
+void mode_t() { out(0, toString); out(1, constructor(3)); out(2, __proto__);
+#ifdef hasOwnProperty
+out(3, 1);
+#else
+out(3, 2);
+#endif
+#if defined(valueOf) || valueOf
+out(4, 1);
+#else
+out(4, 2);
+#endif
+}
+=== enum constants with such names
+enum { toString = 4, constructor, __proto__ }; void mode_t() { out(0, toString); out(1, constructor); out(2, __proto__); }
+=== functions called like that without declaration
+void mode_t() { toString(3); out(0, 1); }
+=== undeclared name like that
+void mode_t() { out(0, constructor); }
+=== labels as case with such names
+enum E1 { valueOf, toString }; void mode_t() { E1 e = toString; switch (e) { case valueOf: out(0, 1); break; case toString: out(0, 2); break; } }

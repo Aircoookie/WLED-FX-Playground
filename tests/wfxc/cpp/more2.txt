@@ -1,0 +1,28 @@
+=== increment operators of a struct
+struct It { int v; It& operator++() { v += 2; return *this; } It operator++(int) { It o = *this; v += 3; return o; } operator int() const { return v; } }; void mode_t() { It i{1}; out(0, ++i); out(1, i++); out(2, i); int a = i++; out(3, a); out(4, i); out(5, (++i).v); }
+=== decrement operators of a struct
+struct It { int v; It& operator--() { v -= 2; return *this; } It operator--(int) { It o = *this; v -= 3; return o; } }; void mode_t() { It i{100}; out(0, (--i).v); out(1, i--.v); out(2, i.v); (--(--i)).v++; out(3, i.v); }
+=== 64 bit
+void mode_t() { uint64_t a = 1ULL << (S & 63); int64_t b = -5; a |= 0xF0F0F0F0F0ULL * S; out(0, a); out(1, a >> 32); b *= 1000000007LL; out(2, b >> 32); out(3, b / 1000); out(4, b % 1000); out(5, (a ^ b) >> 20); out(6, a > (uint64_t)b); int64_t k = 5.9f; out(8, k); outf(9, (float)a); outf(10, (float)b); uint32_t u = 0xFFFFFFFF; uint64_t m = u * u, n = (uint64_t)u * u; out(11, m); out(12, n >> 32); out(13, -1 < 1ULL); }
+=== class template with methods
+template<class T, int N> struct Buf { T t[N]; T& operator[](int i) { return t[i % N]; } int sum() const { int s = 0; for (int i = 0; i < N; i++) s += t[i]; return s; } }; void mode_t() { Buf<uint8_t, 4> b = {}; Buf<int, 3> c = {}; b[5] = 300; c[5] = 300; out(0, b.sum()); out(1, c.sum()); out(2, sizeof(b)); out(3, sizeof(c)); }
+=== class template with a constant of the type
+template<class T, int N> struct Buf { T t[N]; static constexpr int size = N; int n() const { return size * 2; } }; void mode_t() { Buf<int, 7> b = {}; Buf<int, 5> c = {}; out(0, b.n()); out(1, c.n()); out(2, b.size); }
+=== class template with a static variable per instance
+template<int N> struct Cnt { static int next() { static int n = N; return ++n; } }; void mode_t() { Cnt<3> a; Cnt<30> b; out(0, a.next()); out(1, b.next()); out(2, a.next()); }
+=== class template with constructor and default values
+template<class T> struct Box { T v = 5; int n; Box(int k) : n(k) { v += k; } T get() { return v * n; } }; void mode_t() { Box<uint8_t> a(100); Box<int> b(100); out(0, a.get()); out(1, b.get()); Box<float> c(3); outf(2, c.get()); }
+=== class template used by a function template
+template<class T> struct Vec { T x, y; Vec operator+(const Vec& o) const { return {T(x + o.x), T(y + o.y)}; } }; template<class T> T len(const Vec<T>& v) { return v.x * v.x + v.y * v.y; } void mode_t() { Vec<int> a = {3, 4}, b = {1, 1}; Vec<int> c = a + b; out(0, c.x * 10 + c.y); out(1, len(c)); Vec<uint8_t> d = {200, 100}; d = d + d; out(2, d.x + d.y * 1000); }
+=== function template with explicit and deduced types
+template<class R, class A> R conv(A a) { return R(a) + R(1); } void mode_t() { out(0, conv<uint8_t>(255)); out(1, conv<int>(uint8_t(255))); outf(2, conv<float>(3)); out(3, conv<int8_t>(127.5f)); }
+=== function template with a template argument default
+template<class T = uint8_t, int K = 3> int g(int x) { return T(x) * K; } void mode_t() { out(0, g(300)); out(1, g<int>(300)); out(2, g<int, 5>(300)); }
+=== functions called with arguments that call the same function
+int f(int a, int b) { return a * 10 + b; } void mode_t() { out(0, f(f(1, 2), f(3, f(4, 5)))); }
+=== early return inside of an inline function used in a condition
+int clampi(int x, int a, int b) { if (x < a) return a; if (x > b) return b; return x; } void mode_t() { int s = 0; for (int i = -3; clampi(i, -10, 4) < 4; i++) s = s * 3 + clampi(i, -1, 2); out(0, s); while (clampi(s, 0, 100) == 100) s -= 777; out(1, s); }
+=== variables declared in a condition of while, for and if with and
+void mode_t() { int n = 3, s = 0; for (int i = 0; int k = n - i; i++) s = s * 10 + k; out(0, s); if (int a = n; a > 2 && a < 4) out(1, a); }
+=== goto like loops with flags and nested breaks
+void mode_t() { bool done = false; int s = 0; for (int i = 0; i < 5 && !done; i++) for (int k = 0; k < 5; k++) { if (i * k == 6) { done = true; break; } s += i * k; } out(0, s); }

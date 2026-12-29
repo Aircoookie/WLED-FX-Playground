@@ -1,0 +1,21 @@
+{
+  "name": "wled-fx-playground",
+  "private": true,
+  "license": "EUPL-1.2",
+  "type": "module",
+  "description": "Custom effects for WLED: tools for building and testing. The finished files need none of them.",
+  "scripts": {
+    "build": "node ai/build.mjs && node cli/build.mjs && node ai/build.mjs && node ide/build.mjs",
+    "test": "node --test tests/built.test.mjs tests/wfxc/*.test.mjs cli/tests/*.test.mjs ai/tests/*.test.mjs && node ide/test/unit.mjs && node tests/sim/sim.test.mjs --compiler=wfxc && node tests/sim/compare.mjs --compiler=wfxc --explain",
+    "test:particles": "node tests/ref/make.mjs && node tests/sim/particle_api.mjs && node tests/sim/particles.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@yowasp/clang": "22.0.0-git20695-13",
+    "esbuild": "0.28.2",
+    "gpt-tokenizer": "4.1.2",
+    "playwright-core": "1.66.1",
+    "terser": "5.51.4"
+  }
+}

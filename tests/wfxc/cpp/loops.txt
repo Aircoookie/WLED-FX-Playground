@@ -1,0 +1,24 @@
+Loops over arrays and lists
+
+=== first value of a list with side effects
+static int n = 0; static int nx() { return ++n; } void mode_t() { for (int v : {nx(), 5, nx()}) out(v, n); }
+=== list of lists
+struct P1 { int x, y; }; void mode_t() { for (P1 p : {P1{1, 2}, P1{3, S}}) out(p.x, p.y); for (auto [x, y] : {P1{5, 6}, P1{7, 8}}) out(x, y); }
+=== list with several types
+void mode_t() { for (auto v : {uint8_t(4), 300}) out(0, v); }
+=== list with several types, given type
+void mode_t() { for (int v : {uint8_t(4), 300}) out(0, v); }
+=== list of lists without type
+struct P1 { int x, y; }; void mode_t() { for (P1 p : {{1, 2}, {3, 4}}) out(p.x, p.y); }
+=== empty list
+void mode_t() { for (int v : {}) out(0, v); }
+=== list of texts
+void mode_t() { for (const char *t : {"ab", "cde"}) out(strlen(t), t[1]); for (auto t : {"ab", "cde"}) out(strlen(t), t[1]); }
+=== list of enum values
+enum Dir { Up, Down }; void mode_t() { for (Dir d : {Up, Down}) out(d, d == Down); for (auto c : {'a', 'b'}) out(5, c); for (bool b : {true, S > 200}) out(6, b); }
+=== list with changed elements
+void mode_t() { int a = 1, b = 2; for (int *p : {&a, &b}) *p += S; out(0, a); out(1, b); for (const auto &v : {a, b}) out(2, v); }
+=== loop over an array with a first statement
+struct P1 { int x, y; }; void mode_t() { int t[3] = {S, 2, 3}; for (int i = 0; int v : t) out(i++, v); for (int k = 5, m = 1; auto &v : t) { v += k; k += m; } out(5, t[2]); P1 p[2] = {{1, 2}, {3, 4}}; for (uint8_t n = 254; const auto &[x, y] : p) out(x, y * 1000 + n++); int j; for (j = 7; int v : {1, 2}) out(6, v + j++); out(7, j); }
+=== condition with a declaration after the first statement
+void mode_t() { for (int i = 3; int left = i; i--) { if (left == 2) continue; out(left, i); } for (int i = 0; const int x = 2 - i; i++) out(10 + i, x); }

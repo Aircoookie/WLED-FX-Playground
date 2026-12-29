@@ -1,0 +1,34 @@
+Combinations: choice of an object, bindings, comparisons, mutable members, names in lambda functions
+
+=== choice array write
+struct P { int v; int arr[2]; }; void mode_t() { P a{1, {1, 2}}, b{5, {3, 4}}; (S > 100 ? a : b).arr[1] = 9; out(0, a.arr[1]); out(1, b.arr[1]); int *p = (S > 100 ? b : a).arr; p[0] = 77; out(2, a.arr[0]); out(3, b.arr[0]); for (int &x : (S > 100 ? a : b).arr) x += 100; out(4, a.arr[0]); out(5, a.arr[1]); out(6, b.arr[1]); }
+=== choice nested member array
+struct Q { int arr[3]; }; struct P { int v; Q q; }; void mode_t() { P a{1, {{1, 2, 3}}}, b{5, {{3, 4, 5}}}; (S > 100 ? a : b).q.arr[1] = 9; (S < 100 ? a : b).q.arr[2]++; out(0, a.q.arr[1]); out(1, b.q.arr[2]); out(2, a.q.arr[2]); }
+=== choice subscript operator
+struct V { int d[3]; int &operator[](int i) { return d[i]; } }; void mode_t() { V a{{1, 2, 3}}, b{{4, 5, 6}}; (S > 100 ? a : b)[1] = 50; (S < 100 ? a : b)[2] += 7; out(0, a.d[1]); out(1, b.d[2]); out(2, a.d[2]); }
+=== names in lambda declared later
+int x = 1; void mode_t() { auto f = [&]() { return x; }; int x = 5; out(0, f()); out(1, x); }
+=== constant declared after a local struct
+int x = 1; void mode_t() { struct P { int get() { return x; } } p; const int x = 5; out(0, p.get()); out(1, x); }
+=== sizeof in its own initial value
+struct P { int a, b; }; void mode_t() { static uint8_t mem[64]; P *p = reinterpret_cast<P *>(mem + sizeof(*p)); p->a = 5; out(0, mem[8]); int n = sizeof(n); out(1, n); }
+=== binding of arrays
+void mode_t() { int t[2] = {1, 2}; auto [m, n] = t; m = 50; out(0, t[0]); out(1, m + n); auto &[u, v] = t; v = 9; out(2, t[1]); const auto [a, b] = t; out(3, a * 10 + b); uint8_t q[3][2] = {{1, 2}, {3, 4}, {5, 6}}; for (auto [x, y] : q) { out(4, x * 10 + y); x = 0; } for (auto &[x, y] : q) x += y; out(5, q[2][0]); }
+=== decltype at the start
+void mode_t() { uint8_t y = 200; decltype(y) z = 300; out(0, z); decltype(y) *p = &y; *p = 5; out(1, y); }
+=== default compare
+struct V { int x, y; bool operator==(const V&) const = default; }; void mode_t() { V a{4, 5}, b{4, 5}, c{4, 6}; out(0, a == b); out(1, a == c); out(2, a != c); out(3, a != b); }
+=== default compare with members and arrays
+struct V { uint8_t x; float y; bool operator==(const V&) const = default; }; struct W { V v[2]; int8_t t[3]; uint8_t a : 3, b : 5; bool operator==(const W&) const = default; bool operator!=(const W &) const = default; }; void mode_t() { W a{{{1, 2}, {3, 4}}, {1, 2, 3}, 5, 6}, b = a, c = a, d = a; out(0, a == b); c.v[1].y = 4.5f; out(1, a == c); d.b = 7; out(2, a == d); out(3, a != d); out(4, a != b); }
+=== default compare as friend
+struct V { int x, y; friend bool operator==(const V&, const V&) = default; }; void mode_t() { V a{4, 5}, b{4, 5}, c{4, 6}; out(0, a == b); out(1, a == c); }
+=== mutable members
+struct P { mutable int n; int k; int get() const { return ++n; } }; struct Q { P p; int z; }; static const P g{5, 6}; void mode_t() { const P p{4, 1}; out(1, p.get()); p.n += 3; out(2, p.n); out(3, g.get()); out(4, g.n); const Q q{{1, 2}, 3}; q.p.n = 9; out(5, q.p.get()); static const Q r{{1, 2}, 3}; out(6, r.p.get()); }
+=== uint32 to float and back
+void mode_t() { int16_t s = -300 * (S / 128); uint32_t v = (uint32_t)(float)(uint32_t)s; out(0, v); int x = I - 200; float f = (unsigned)x; out(1, (uint32_t)f); out(2, (int)(float)(int)s); out(3, (uint32_t)(float)(uint8_t)s); out(4, (uint32_t)(float)(uint16_t)s); }
+=== deleted function
+void f(int x) { out(0, x); } void f(float) = delete; void mode_t() { f(1.5f); }
+=== the value of a pointer in another type
+static int neg(const int8_t *p) { return int(*p) * 2; } void mode_t() { int16_t v = -3; int16_t *p = &v; if (int(*p) * 2 < 0) out(0, 1); if ((uint8_t(*p) * 2) > 5) out(1, uint8_t(*p) * 2); while (bool(*p)) { *p += 1; } out(2, v); int8_t w = -100; if (uint8_t(*&w) > 100) out(3, neg(&w)); uint8_t t[4] = {9, 0, 200, 0}; for (uint8_t *q = t; uint8_t(*q) != 0; q++) out(4, *q); switch (int(*t) & 3) { case 1: out(5, 1); } int(*row)[2] = nullptr; out(6, row == nullptr); int g2[2][2] = {{1, 2}, {3, 4}}; for (int(&r)[2] : g2) out(7, r[1]); }
+=== casts to pointers of arrays
+void mode_t() { int t[2][3] = {{1, 2, 3}, {4, 5, 6}}; int *q = &t[0][0]; int(*r)[3] = (int(*)[3])q; out(0, r[1][2]); out(1, (*(r + 1))[0]); auto s = reinterpret_cast<const uint8_t(*)[4]>(q); out(2, s[4][0]); out(3, (int(*q) + 1) * 2); out(4, (uint8_t(*q)) + 5); }

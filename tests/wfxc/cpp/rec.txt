@@ -1,0 +1,40 @@
+=== self call then return, pointer to local
+static int res = 0; void f(int n, int* p) { int x = n; if (p) res = res * 10 + *p; if (n == 0) return; f(n - 1, &x); return; } void mode_t() { f(4, nullptr); out(0, res); }
+=== self call then return, value
+int f(int n, int acc) { if (n == 0) return acc; return f(n - 1, acc * 2 + n); } void mode_t() { out(0, f(5, 1)); }
+=== self call then return, swapped arguments
+int f(int a, int b, int n) { if (!n) return a * 100 + b; return f(b, a + 1, n - 1); } void mode_t() { out(0, f(1, 2, 5)); }
+=== self call then return, pointer to local as value
+int f(int n, const int* p) { int x = n * 3; if (n == 0) return *p; int y = p ? *p : 0; x += y; return f(n - 1, &x); } void mode_t() { out(0, f(5, nullptr)); }
+=== self call then return, array on the stack
+int f(int n, const uint8_t* p) { uint8_t b[4]; for (int i = 0; i < 4; i++) b[i] = n * 10 + i + (p ? p[3 - i] : 0); if (n == 0) return b[0]; return f(n - 1, b); } void mode_t() { out(0, f(5, nullptr)); }
+=== self call then return, reference to local
+int f(int n, const int& p) { int x = n * 3; if (n == 0) return p; x += p; return f(n - 1, x); } void mode_t() { out(0, f(5, 1)); }
+=== self call then return, struct by value
+struct P { int a, b; }; int f(P p, int n) { if (n == 0) return p.a * 1000 + p.b; P q{p.b, p.a + n}; return f(q, n - 1); } void mode_t() { out(0, f(P{1, 2}, 5)); }
+=== self call then return, struct from a local by swap
+struct P { int a, b; }; int f(P p, P q, int n) { if (n == 0) return p.a * 1000 + p.b * 100 + q.a * 10 + q.b; return f(q, p, n - 1); } void mode_t() { out(0, f(P{1, 2}, P{3, 4}, 5)); }
+=== self call then return, static local
+static int res; int f(int n) { static int k = 3; k++; int loc = n; loc += k; res += loc; if (n) return f(n - 1); return res; } void mode_t() { out(0, f(4)); }
+=== self call then return, initialised local array
+static int res; int f(int n) { int loc[3] = {1, 2}; loc[0] += n; loc[2] += n; res = res * 3 + loc[0] + loc[1] + loc[2]; if (n > 0) return f(n - 1); return res; } void mode_t() { out(0, f(4)); }
+=== self call then return, in a loop
+int f(int n) { for (int i = 0; i < 5; i++) { if (i * n > 6) return f(n - 1) ; } return n; } void mode_t() { out(0, f(7)); }
+=== self call then return, in lambda inside
+int f(int n) { auto g = [&](int k) { return k * 2 + n; }; if (n == 0) return g(5); return f(n - 1); } void mode_t() { out(0, f(3)); }
+=== self call then return, method on the same object
+struct P { int a; int f(int n) { a += n; if (n == 0) return a; return f(n - 1); } }; void mode_t() { P p{1}; out(0, p.f(4)); }
+=== self call then return, method on another object
+struct P { int a; P* next; int f(int n) { a += n; if (!next) return a; return next->f(n - 1); } }; void mode_t() { P p{1, nullptr}, q{2, &p}, r{3, &q}; out(0, r.f(4)); out(1, r.a); out(2, q.a); out(3, p.a); }
+=== lambda returns call of outer function
+static int res = 0; int f(int n) { if (n == 0) return 1; auto g = [&]() { return f(n - 1); }; return g() * 2 + n; } void mode_t() { out(0, f(3)); }
+=== lambda returns call of outer function, last
+static int res = 0; int f(int n) { if (n == 0) return 1; auto g = [&]() { return f(n - 1); }; int k = g(); return k * 2 + n; } void mode_t() { out(0, f(3)); }
+=== lambda with return void of outer
+static int res = 0; void f(int n) { res = res * 10 + n; if (n == 0) return; auto g = [&]() { return f(n - 1); }; g(); res = res * 10 + 9; } void mode_t() { f(1); out(0, res); }
+=== call with uint8 parameter wraps
+int f(uint8_t n, int c) { if (c == 0) return n; return f(n + 200, c - 1); } void mode_t() { out(0, f(5, 5)); }
+=== self call and different return type
+uint8_t f(int n) { if (n < 256) return n; return f(n - 100) ; } void mode_t() { out(0, f(777)); }
+=== self call with result converted
+float f(int n) { if (n < 256) return n * 0.5f; return f(n - 100); } void mode_t() { outf(0, f(777)); }

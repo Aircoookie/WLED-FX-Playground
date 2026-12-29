@@ -1,0 +1,10 @@
+=== enum minus one
+enum Co { red, green = 5, blue }; static Co c = red; void mode_t() { out(0, (c - 1) > 0); out(1, (c - 1) / 2); out(2, c > -1); }
+=== bit field and enum in a conditional
+enum Co { red, green = 5 }; struct P { uint32_t a : 23; int8_t n; }; static P g; void mode_t() { g.n = -3; out(0, (S ? g.a : red) > g.n); out(1, (S ? g.a : 1) > g.n); out(2, (S ? g.a : g.a) > g.n); out(3, g.a > g.n); out(4, (S ? red : green) > g.n); out(5, (S ? red : 1) > g.n); out(6, (S ? red : 'a') > g.n); }
+=== bit field in a conditional, other types
+struct P { uint32_t a : 5; uint16_t b : 9; uint32_t c : 32; }; static P g; void mode_t() { int m = -3; out(0, (S ? g.a : g.b) > m); out(1, (S ? g.b : g.a) > m); out(2, (S ? g.a : g.c) > m); out(3, (S ? g.a : (uint8_t)5) > m); out(4, (S ? g.a : (uint16_t)5) > m); out(5, (S ? g.a : true) > m); out(6, (S ? g.a : 5) - 1 > 0); out(7, (S ? g.a : 'x') - 1 > 0); }
+=== bit field with comma and assignment
+struct P { uint32_t a : 5; uint32_t b : 20; }; static P g; void mode_t() { int m = -3; out(0, (m, g.a) > m); out(1, (g.a = 3) > m); out(2, (g.a += 3) > m); out(3, ++g.a > m); out(4, g.a++ > m); out(5, (g.a) > m); out(6, +g.a > m); out(7, -g.a < 0); out(8, ~g.a < 0); out(9, (g.a = g.b = 2) > m); auto x = g.a; out(10, x > m); auto y = g.a + 0; out(11, y > m); out(12, (g.a << 1) > m); out(13, g.a * 2 > m); }
+=== bit field returned and passed
+struct P { uint32_t a : 5; uint32_t get() const { return a; } }; template<typename T> int sz(T x) { return (x - 1) > 0 ? 100 + sizeof(T) : sizeof(T); } static P g; void mode_t() { out(0, sz(g.a)); out(1, sz(+g.a)); out(2, sz(S ? g.a : g.a)); out(3, sz(g.get())); }

@@ -1,0 +1,52 @@
+=== ternary object method
+struct P { int v; void inc() { v++; } int arr[2]; }; void mode_t() { P a{1, {1, 2}}, b{5, {3, 4}}; (S > 100 ? a : b).inc(); out(0, a.v); out(1, b.v); (S > 100 ? a : b).arr[1] = 9; out(2, a.arr[1]); (S < 100 ? a : b).v = 77; out(3, b.v); }
+=== ternary lvalue
+void mode_t() { int a = 1, b = 2; (S > 100 ? a : b) = 7; out(0, a); (S < 100 ? a : b) += 3; out(1, b); int& r = S > 100 ? a : b; r = 11; out(2, a); int* p = &(S < 100 ? a : b); *p = 12; out(3, b); (S > 100 ? a : b)++; out(4, a); }
+=== ternary to non const reference
+struct P { int v; }; void inc(P& p) { p.v++; } void mode_t() { P a{1}, b{5}; inc(S > 100 ? a : b); out(0, a.v); out(1, b.v); }
+=== ternary array element
+void mode_t() { int a[2] = {1, 2}, b[2] = {3, 4}; (S > 100 ? a : b)[1] = 9; out(0, a[1]); out(1, b[1]); }
+=== comma lvalue and assignment as lvalue
+void mode_t() { int a = 1, b = 2; (a, b) = 5; out(0, b); (a = b) = 9; out(1, a); out(2, b); (a += 2) *= 3; out(3, a); ++(++a); out(4, a); --a = 4; out(5, a); struct Q { int x; } p{1}, q{2}; (p = q).x = 7; out(6, p.x); }
+=== user logical operators
+static int n = 0; struct P { bool v; bool operator!() const { n += 100; return v; } }; void mode_t() { P a{true}; out(0, !a); out(1, n); }
+=== user && and ||
+static int n = 0; struct P { bool v; }; bool operator&&(P a, P b) { n++; return a.v || b.v; } bool operator||(P a, P b) { n += 10; return false; } void mode_t() { P a{true}, b{false}; out(0, a && b); out(1, a || b); out(2, n); }
+=== user comma
+static int n = 0; struct P { int v; }; P operator,(P a, P b) { return P{a.v * 10 + b.v}; } void mode_t() { P a{1}, b{2}; out(0, (a, b).v); }
+=== user operators basic
+struct V { float x, y; V operator+(const V& o) const { return {x + o.x, y + o.y}; } V operator-() const { return {-x, -y}; } V& operator+=(const V& o) { x += o.x; y += o.y; return *this; } bool operator==(const V& o) const { return x == o.x && y == o.y; } float operator[](int i) const { return i ? y : x; } float operator()(int k) { return x * k; } }; V operator*(const V& a, float f) { return {a.x * f, a.y * f}; } V operator*(float f, const V& a) { return a * f; } void mode_t() { V a{1, 2}, b{3, 4}; V c = a + b * 2.0f; outf(0, c.x); outf(1, (2.0f * -a).y); (a += b) += b; outf(2, a.x); out(3, a == b); out(4, a != b); outf(5, a[1]); outf(6, a(3)); }
+=== user increment
+struct V { int x; V& operator++() { x += 2; return *this; } V operator++(int) { V t = *this; x += 3; return t; } V& operator--() { x--; return *this; } }; void mode_t() { V a{1}; out(0, (++a).x); out(1, (a++).x); out(2, a.x); out(3, (--a).x); }
+=== user index returns reference
+struct V { int d[4]; int& operator[](int i) { return d[i]; } const int& operator[](int i) const { return d[i]; } }; int f(const V& v) { return v[1]; } void mode_t() { V a{{1, 2, 3, 4}}; a[1] = 7; a[2] += 5; a[3]++; out(0, a[1] + a[2] * 10 + a[3] * 100); out(1, f(a)); }
+=== user conversion operator
+struct V { int x; operator int() const { return x * 2; } operator bool() const { return x > 5; } }; void mode_t() { V a{4}; int k = a; out(0, k); out(1, a + 1); if (a) out(2, 1); else out(2, 0); bool z = a; out(3, z); out(4, !a); }
+=== user explicit conversion
+struct V { int x; explicit operator bool() const { return x > 5; } explicit operator int() const { return x; } }; void mode_t() { V a{4}, b{6}; out(0, a ? 1 : 2); out(1, b ? 1 : 2); out(2, (int)b); out(3, a && b); out(4, a || b); out(5, !b); }
+=== user compare
+struct V { int x; bool operator<(const V& o) const { return x < o.x; } bool operator>(const V& o) const { return x > o.x; } }; void mode_t() { V a{4}, b{6}; out(0, a < b); out(1, a > b); out(2, (a < b ? b : a).x); }
+=== user shift and compound
+struct V { uint32_t x; V& operator<<=(int n) { x <<= n; return *this; } V& operator|=(uint32_t v) { x |= v; return *this; } V operator~() const { return V{~x}; } }; void mode_t() { V a{1}; a <<= 4; a |= 3; out(0, a.x); out(1, (~a).x); }
+=== user arrow
+struct Q { int v; }; struct V { Q* p; Q* operator->() { return p; } Q& operator*() { return *p; } }; void mode_t() { Q q{4}; V a{&q}; a->v = 6; (*a).v++; out(0, q.v); }
+=== friend operators
+struct V { int x; friend V operator+(V a, V b) { return V{a.x + b.x}; } friend bool operator==(const V& a, const V& b) { return a.x == b.x; } }; void mode_t() { V a{4}, b{6}; out(0, (a + b).x); out(1, a == b); }
+=== spaceship default compare
+struct V { int x, y; bool operator==(const V&) const = default; }; void mode_t() { V a{4, 5}, b{4, 5}, c{4, 6}; out(0, a == b); out(1, a == c); }
+=== arguments and side effects
+static int n = 0; int nx() { return ++n; } void f(int a, int b, int c) { out(n, a * 100 + b * 10 + c); } void mode_t() { int g = 1; f(g, g++, g); f(g++, g, g++); f(nx(), nx(), nx()); f(n, nx(), n); int i = 1; int t[5] = {1, 2, 3, 4, 5}; f(t[i], t[i++], t[i]); f(i, i = 4, i); }
+=== arguments global read before a call that changes it
+static int n = 1; int nx() { n += 3; return n; } void f(int a, int b) { out(0, a * 100 + b); } void mode_t() { f(n, nx()); f(nx(), n); SEGENV.aux0 = 1; auto h = [&]() { SEGENV.aux0 += 5; return (int)SEGENV.aux0; }; f(SEGENV.aux0, h()); }
+=== arguments struct by value
+struct P { int x; }; void f(P a, int b) { out(0, a.x * 100 + b); } void mode_t() { P s{1}; f(s, s.x++); f(s, s.x = 7); }
+=== binary operands with side effects
+static int n = 1; int nx() { n += 3; return n; } void mode_t() { out(0, n + nx()); out(1, nx() + n); out(2, n * 100 - nx()); int i = 2; out(3, i + i++); out(4, i++ + i); out(5, i - (i = 9)); out(6, n < nx()); }
+=== assignment order
+static int n = 0; int nx() { return ++n; } void mode_t() { int t[4] = {0, 0, 0, 0}; int i = 0; t[i] = i++; out(0, t[0] * 10 + t[1]); i = 0; t[i++] = i; out(1, t[0]); t[nx()] = nx() * 10; out(2, t[1]); out(3, t[2]); i = 1; t[i] += i++; out(4, t[1]); out(5, t[2]); i = 2; i = i++ + 5; out(6, i); }
+=== shift operator order and subscripts
+static int n = 0; int nx() { return ++n; } void mode_t() { int t[4] = {1, 2, 3, 4}; out(0, t[nx()] << nx()); int i = 0; out(1, t[i++] - t[i++]); out(2, i); int* p = t; out(3, *p++ * 10 + *p++); out(4, *p); *p++ = *p; out(5, t[2]); }
+=== compound assignment with calls
+static int g = 10; int ch() { g = 100; return 1; } void mode_t() { g += ch(); out(0, g); g = 10; g = g + ch(); out(1, g); int l = 1; l += (l = 5); out(2, l); l = 1; l = l + (l = 5); out(3, l); }
+=== logic with side effects
+static int n = 0; bool t(int k) { n = n * 10 + k; return true; } bool f(int k) { n = n * 10 + k; return false; } void mode_t() { out(0, t(1) || t(2) && f(3)); out(1, n); n = 0; out(2, f(1) && t(2) || t(3)); out(3, n); n = 0; out(4, (f(1) || f(2)) && t(3) || !f(4)); out(5, n); n = 0; bool r = t(1) & f(2) | t(3); out(6, r); out(7, n); n = 0; int x = f(1) ? n++ : n--; out(8, x); out(9, n); }

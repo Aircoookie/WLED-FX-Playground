@@ -1,0 +1,42 @@
+=== overload ranks without the ambiguous ones
+int f(int) { return 1; } int f(float) { return 3; } int f(uint8_t) { return 4; } int f(bool) { return 5; } int f(int64_t) { return 6; } int f(const char*) { return 7; } void mode_t() { uint8_t a = 1; uint16_t b = 1; int8_t c = 1; char d = 1; out(0, f(a)); out(1, f(b)); out(2, f(c)); out(4, f(1.5f)); out(5, f(true)); out(6, f(1LL)); out(7, f("x")); out(8, f(a + 1)); out(10, f(a > 1)); out(11, f('a')); out(12, f(d)); }
+=== overload uint32_t and int
+int f(int) { return 1; } int f(uint32_t) { return 2; } void mode_t() { uint32_t a = 5; uint8_t b = 5; out(0, f(a)); out(1, f(b)); out(2, f(a + b)); out(3, f(SEGENV.step)); out(4, f(strip.now)); out(5, f(a >> 1)); out(6, f(b << 1)); }
+=== shadowed names
+static int x = 1; int f(int x) { { int x = 5; x++; } return x; } struct P { int x; int g(int y) { int x = y; return x + this->x; } int h() { return x + ::x; } }; void mode_t() { int x = x = 3; out(0, x); out(1, ::x); out(2, f(9)); P p{7}; out(3, p.g(1)); out(4, p.h()); for (int x = 0; x < 2; x++) { int x = 100; out(5, x); } out(6, x); if (int y = 4) { int x = 6; out(7, x + y); } out(8, x); }
+=== local enum and typedefs
+void mode_t() { enum { A_ = 5 }; out(1, A_); using T = uint8_t; T t = 300; out(2, t); typedef uint16_t H; H h = 70000; out(3, h); }
+=== local struct
+void mode_t() { struct L { int a; int b; }; L l{4, 5}; out(0, l.a + l.b); }
+=== pointer arithmetic
+void mode_t() { static uint16_t t[10]; for (int i = 0; i < 10; i++) t[i] = i * 11; uint16_t* p = t + 3; out(0, *p); out(1, p[2]); out(2, p[-1]); out(3, *(p + 1)); out(4, p - t); p += 4; out(5, *p); p -= 2; out(6, *p--); out(7, *--p); out(8, *p++); out(9, *p); uint16_t* e = &t[10]; out(10, e - p); int s = 0; for (uint16_t* q = t; q != e; ++q) s += *q; out(11, s); for (uint16_t* q = e; q-- > t;) s -= *q; out(12, s); out(13, p > t); out(14, p == &t[4]); out(15, (uint8_t*)e - (uint8_t*)t); out(16, 2[t]); out(17, *(uint8_t*)(t + 9)); ptrdiff_t d = t - e; out(18, d); out(19, d / 2); out(20, &t[3] <= p); }
+=== pointer difference of structs
+struct P { uint8_t a[3]; }; void mode_t() { P t[5]; P* a = &t[4]; P* b = &t[1]; out(0, a - b); out(1, b - a); out(2, (a - b) * -2); a--; out(3, a - b); uint8_t i = 2; out(4, (a - i) - t); out(5, &a->a[1] - &b->a[2]); }
+=== pointer in condition and logical
+void mode_t() { int a = 5; int* p = &a; int* q = nullptr; out(0, p ? 1 : 2); out(1, q ? 1 : 2); out(2, !p); out(3, !q); out(4, p && *p == 5); out(5, q && *q == 5); if (p) out(6, 1); if (!q) out(7, 1); bool b = p; out(8, b); out(9, p != nullptr); out(10, q == 0); while (p) p = nullptr; out(11, p == q); }
+=== void pointers and casts
+void mode_t() { uint32_t v = 0x11223344; void* p = &v; uint8_t* b = (uint8_t*)p; out(0, b[1]); uint16_t* h = static_cast<uint16_t*>(p); out(1, h[1]); out(2, *reinterpret_cast<const int8_t*>(&v)); const uint8_t* c = b; *const_cast<uint8_t*>(c) = 0xFF; out(3, v); }
+=== multi dimensional arrays
+void mode_t() { static uint8_t m[3][4]; for (int y = 0; y < 3; y++) for (int x = 0; x < 4; x++) m[y][x] = y * 10 + x; uint8_t* p = m[1]; out(0, p[2]); out(1, *(*(m + 2) + 3)); uint8_t (*r)[4] = m; r++; out(2, (*r)[1]); out(3, r[1][0]); out(4, m[0][5]); out(5, sizeof(m)); out(6, sizeof(m[0])); out(7, &m[2][0] - &m[0][0]); int k[2][2] = {{1, 2}, {3, 4}}; out(8, k[1][0] * 10 + k[0][1]); int f[2][3] = {1, 2, 3, 4}; out(9, f[1][0] * 10 + f[1][1]); }
+=== function with array parameters
+int f(const int t[4]) { return t[1] + sizeof(t); } int g(uint8_t m[][3], int n) { int s = 0; for (int i = 0; i < n; i++) s += m[i][2]; return s; } int h(uint8_t (*m)[3]) { return m[1][0]; } void mode_t() { int t[4] = {1, 2, 3, 4}; out(0, f(t)); uint8_t m[2][3] = {{1, 2, 3}, {4, 5, 6}}; out(1, g(m, 2)); out(2, h(m)); out(3, f(t + 1)); }
+=== array sizes from the initialiser
+void mode_t() { int a[] = {1, 2, 3}; char s[] = "abc"; char u[6] = "ab"; const char* n[] = {"x", "yz"}; out(0, sizeof a); out(1, sizeof s); out(2, u[1] * 256 + u[2]); out(3, sizeof n); out(4, n[1][1]); static const uint8_t w[] = {1, 2, 3, 4, 5}; out(5, sizeof w); int d[][2] = {{1, 2}, {3, 4}, {5, 6}}; out(6, sizeof d); out(7, d[2][1]); }
+=== designated array initialisers
+void mode_t() { int a[4] = {[2] = 5, 6}; out(0, a[2] + a[3] * 10); }
+=== aliasing, pointer writes between reads
+static int g = 1; void set(int* p) { *p = 9; } void mode_t() { int a = 1; int* p = &a; int b = a; *p = 5; out(0, a + b); set(&a); out(1, a); int* q = &g; int c = g; *q = 7; out(2, g + c); set(q); out(3, g); int t[3] = {1, 2, 3}; int i = 1; int x = t[i]; t[S - 127] = 50; out(4, t[i] + x); uint8_t* z = (uint8_t*)t; z[4] = 1; out(5, t[1]); }
+=== aliasing in loops
+void mode_t() { int t[8]; for (int i = 0; i < 8; i++) t[i] = i; int* p = t; int* q = t + 1; for (int i = 0; i < 7; i++) q[i] = p[i] + 1; out(0, t[7]); int n = 5; int* pn = &n; int s = 0; for (int i = 0; i < n; i++) { s += i; if (i == 2) *pn = 4; } out(1, s); uint8_t b[4] = {1, 2, 3, 4}; uint8_t* e = b; for (int i = 0; i < *e; i++) { e[0] = 3; s++; } out(2, s); }
+=== memmove and overlapping copies
+void mode_t() { uint8_t t[8]; for (int i = 0; i < 8; i++) t[i] = i; memmove(t + 2, t, 5); for (int i = 0; i < 8; i++) out(i, t[i]); memmove(t, t + 1, 6); for (int i = 0; i < 8; i++) out(i, t[i]); memset(t + 1, 0x1FF, 2); out(9, t[1] + t[2] + t[3]); out(10, memcmp(t, t + 1, 3) > 0); out(11, strlen("hello")); }
+=== string literals
+void mode_t() { const char* s = "ab" "cd"; out(0, s[2]); out(1, sizeof("ab" "cd")); out(2, "xyz"[1]); const char* t = "a\tb\\\"\x41" "1\0z"; for (int i = 0; i < 10; i++) out(10 + i, t[i]); out(3, *s++); out(4, *s); char b[] = {'h', 'i', 0}; out(5, strlen(b)); out(6, s[strlen(s)]); }
+=== text with bytes above 127
+void mode_t() { const char* s = "ä"; out(0, (uint8_t)s[0]); out(1, (uint8_t)s[1]); out(2, sizeof("ä")); out(3, strlen("äö€")); }
+=== hexadecimal escapes
+void mode_t() { const char* s = "\x1\x02g\x7f"; out(0, s[0]); out(1, s[1]); out(2, s[2]); out(3, s[3]); out(4, sizeof("\x0001")); const char* u = "\u00e4"; out(5, sizeof("\u00e4")); }
+=== raw string
+void mode_t() { const char* s = R"(a\n"b)"; out(0, strlen(s)); }
+=== integer to pointer and back
+void mode_t() { int a[2] = {3, 4}; uintptr_t u = (uintptr_t)a; u += 4; out(0, *(int*)u); out(1, u % 4); intptr_t d = (intptr_t)&a[1] - (intptr_t)&a[0]; out(2, d); }

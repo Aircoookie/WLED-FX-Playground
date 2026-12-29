@@ -1,0 +1,16 @@
+=== global variable behind a local one
+static int x = 1; void mode_t() { int x = 3; out(0, x); out(1, ::x); ::x = 7; out(2, x); out(3, ::x); }
+=== global variable behind a parameter
+static int x = 1; int f(int x) { return x + ::x; } void mode_t() { out(0, f(9)); }
+=== global variable behind a member
+static int x = 1; struct P { int x; int h() { return x + ::x; } }; void mode_t() { P p{7}; out(0, p.h()); }
+=== global function behind a member function with other parameters
+int f(int a, int b) { return a * b; } struct P { int f(int a) { return a + 1; } int g() { return ::f(3, 4) + f(1); } }; void mode_t() { P p; out(0, p.g()); }
+=== global function behind a member function with the same parameters
+int f(int a) { return a * 10; } struct P { int f(int a) { return a + 1; } int g() { return ::f(3) + f(1); } }; void mode_t() { P p; out(0, p.g()); }
+=== global function behind a member function of the same name (recursion)
+int f(int a) { return a * 10; } struct P { int f(int a) { return ::f(a) + 1; } }; void mode_t() { P p; out(0, p.f(3)); }
+=== global constant behind a local one
+static const int K = 5; void mode_t() { const int K = 6; out(0, K); out(1, ::K); }
+=== global variable behind a variable of a namespace
+static int k = 1; namespace a { int k = 5; int g() { return k + ::k; } } void mode_t() { out(0, a::g()); }

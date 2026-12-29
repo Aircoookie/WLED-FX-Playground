@@ -1,0 +1,73 @@
+Members with default values and constructors, inside of other structs and arrays
+
+=== three levels of default values
+struct A1 { int a = 3; uint8_t b[2] = {1, 2}; }; struct B1 { A1 x; A1 y[2]; float f = 1.25f; }; struct C1 { B1 p; B1 q[2]; int z = 9; };
+static C1 g; void mode_t() { C1 c; static C1 s; for (C1 *k : {&c, &s, &g}) { k->p.x.a += S; k->q[1].y[1].b[1]++; } out(0, c.p.x.a + c.q[1].y[1].b[1] * 1000); out(1, s.p.x.a + s.q[1].y[1].b[1] * 1000); out(2, g.p.x.a + g.q[1].y[1].b[1] * 1000); outf(3, g.q[0].f + c.q[1].f + s.p.f); out(4, c.z + g.z + s.q[0].x.b[1]); }
+=== constructors at all levels
+struct V2 { float x, y; V2(float a = 1, float b = 2) : x(a), y(b) {} }; struct Body { V2 pos, vel; int m; Body() : vel(0.5f), m(7) {} Body(int k) : pos(k, k * 2), m(k) {} }; struct World { Body b[2]; Body c; World() : c(S) {} };
+void mode_t() { World w; outf(0, w.b[1].pos.x + w.b[1].vel.x); outf(1, w.c.pos.y); out(2, w.b[0].m + w.c.m); static World s; s.c.m++; out(3, s.c.m); World t[2]; outf(4, t[1].c.vel.y); }
+=== order of the constructors
+static int n = 0; struct T1 { int id; T1() : id(++n) {} }; struct U1 { T1 a; T1 b[2]; int c; T1 d; U1() : c(n * 100) {} };
+void mode_t() { U1 u; out(0, u.a.id); out(1, u.b[1].id); out(2, u.c); out(3, u.d.id); U1 v[2]; out(4, v[1].a.id); out(5, n); }
+=== order of the start values is the order of the members
+static int k = 0; static int nx() { return ++k; } struct W1 { int a, b, c; W1() : c(nx()), a(nx()), b(nx()) {} };
+void mode_t() { W1 w; out(0, w.a * 100 + w.b * 10 + w.c); }
+=== default value that uses other members
+struct Rect { int w = 4, h = w * 2, area = w * h; int twice() const { return area * 2; } int t = twice() + 1; };
+void mode_t() { Rect r; out(0, r.area); out(1, r.t); Rect q{S}; out(2, q.area); Rect p{S, 3}; out(3, p.t); static Rect s{2}; out(4, s.t++); }
+=== default value with a call and a setting
+static int start(int x) { return x * 3; } struct Fx { int v = start(S); uint32_t c = SEGCOLOR(1); uint8_t w = SEGMENT.intensity; };
+void mode_t() { Fx a, b{1}; out(0, a.v); out(1, a.c); out(2, b.v + b.w); Fx t[2] = {{5}, a}; out(3, t[0].w + t[1].v); }
+=== constructor that calls another one
+struct Col { uint8_t r, g, b; Col(uint8_t x, uint8_t y, uint8_t z) : r(x), g(y), b(z) {} Col(uint32_t c) : Col(c >> 16, c >> 8, c) { b |= 1; } Col() : Col(0x102030) {} };
+void mode_t() { Col a, b(0xAABBCC), c(S, I, 4), t[2] = {Col(1), 0x304050}; out(0, a.r * 65536 + a.g * 256 + a.b); out(1, b.b); out(2, c.g); out(3, t[1].b + t[0].b); }
+=== constructor with a body only
+struct Bar { uint8_t v[4]; int sum; Bar(int k) { sum = 0; for (int i = 0; i < 4; i++) { v[i] = k * i; sum += v[i]; } } }; struct Two { Bar a, b; Two() : a(S), b(I) { a.sum++; } };
+void mode_t() { Bar x(S); out(0, x.sum); Two t; out(1, t.a.sum - t.b.sum); static Two s; out(2, s.b.v[3]); static Bar list[2] = {3, 4}; out(3, list[0].sum + list[1].v[2]); }
+=== values in braces and default values together
+struct Pt { int x = 1, y = 2; }; struct Seg { Pt a, b; int w = 5; uint8_t c[3] = {7, 8, 9}; };
+void mode_t() { Seg s{{S}, {}, 6}; out(0, s.a.x * 1000 + s.a.y * 100 + s.b.x * 10 + s.w); Seg t = {.a = {.y = 4}, .c = {1}}; out(1, t.a.x * 1000 + t.a.y * 100 + t.c[0] * 10 + t.c[2] + t.w); Seg u[2] = {{{3, 4}, {5}}}; out(2, u[0].b.x * 100 + u[0].b.y * 10 + u[1].a.x + u[1].c[1]); Seg v[3] = {}; out(3, v[2].w); }
+=== braces left out
+struct Pt { int x, y; }; struct Seg { Pt a, b; int w; };
+void mode_t() { Seg s = {1, 2, 3, S, 5}; Seg t[2] = {1, 2, 3, 4, 5, 6, 7, 8, I, 10}; int m[2][3] = {1, 2, 3, 4, S}; Pt p[3] = {1, 2, 3}; out(0, s.b.y * 10 + s.w); out(1, t[1].b.y + t[1].a.x); out(2, m[1][1] + m[1][2] + m[0][2]); out(3, p[1].x + p[1].y + p[2].x); }
+=== objects from functions
+struct Pt { float x = 1, y = 2; Pt() = default; Pt(float a, float b) : x(a), y(b) {} Pt turned() const { return Pt(-y, x); } float len2() const { return x * x + y * y; } }; static Pt make(int k) { if (k > 100) return {float(k), 3}; Pt p; p.x += k; return p; }
+void mode_t() { outf(0, make(S).turned().y); outf(1, make(5).x); outf(2, Pt().turned().turned().x); Pt a = make(S), b = a.turned(), c[2] = {make(1), make(200).turned()}; outf(3, a.x + b.x + c[0].x + c[1].x); outf(4, (S > 100 ? a : b).len2()); }
+=== member functions defined outside
+struct Cnt { int n = 2; int get() const; Cnt &add(int k); static int twice(int k); Cnt(int s); }; Cnt::Cnt(int s) : n(s) {} int Cnt::get() const { return n; } Cnt &Cnt::add(int k) { n += k; return *this; } int Cnt::twice(int k) { return k * 2; }
+void mode_t() { Cnt c(S); out(0, c.add(3).add(Cnt::twice(4)).get()); static Cnt d = I; out(1, d.add(1).n); }
+=== base class
+struct Shape { int id = 4; float s = 1.5f; Shape(int k) : id(k) {} Shape() = default; int num() const { return id * 2; } }; struct Box : Shape { int w; Box(int k, int q) : Shape(k), w(q) {} Box() : w(1) {} int num() const { return Shape::num() + w; } }; struct Big : public Box { Box in; int z = 3; };
+void mode_t() { Box b(S, 5), c; out(0, b.num() + c.num()); Shape &s = b; out(1, s.num()); Big g; g.in.id++; out(2, g.num() + g.in.num() + g.z); static Big h[2]; h[1].w += 2; out(3, h[1].num()); Shape copy = b; out(4, copy.id); }
+=== struct inside of a struct
+struct Outer { struct Inner { int a = 6; enum Kind { Low = 2, High } k = High; }; Inner in[2]; Inner::Kind last = Inner::Low; static constexpr int N = 2; int sum() const { int s = 0; for (int i = 0; i < N; i++) s += in[i].a * in[i].k; return s; } };
+void mode_t() { Outer o; o.in[1].a = S; o.in[0].k = Outer::Inner::Low; out(0, o.sum()); Outer::Inner x; out(1, x.a + x.k + o.last); }
+=== local struct with constructor
+void mode_t() { struct Star { int x; uint8_t b; Star(int i) : x(i * 7), b(i + 1) {} bool on() const { return x & 1; } }; Star t[3] = {Star(1), 2, Star(S)}; int n = 0; for (const Star &s : t) if (s.on()) n += s.b; out(0, n); out(1, t[2].x); }
+=== anonymous struct and union members
+struct Mix { union { struct { uint8_t a, b, c, d; }; uint32_t all; uint16_t half[2]; }; int k = 2; Mix(uint32_t v) : all(v) {} Mix() : a(1), b(2), c(3), d(4) {} };
+void mode_t() { Mix m(0x01020304 + S), n; m.b++; out(0, m.all); out(1, n.all); out(2, m.half[1] + n.d + m.k); static Mix s(S); s.d++; out(3, s.all); Mix t[2] = {Mix(5), Mix()}; out(4, t[1].half[0] + t[0].a); }
+=== array members are copied with the object
+struct Hist { uint8_t v[5] = {1, 2, 3, 4, 5}; int n = 5; void push(int x) { for (int i = 4; i > 0; i--) v[i] = v[i - 1]; v[0] = x; n++; } int sum() const { int s = 0; for (uint8_t x : v) s = s * 2 + x; return s; } };
+static int use(Hist h) { h.push(9); return h.sum(); } void mode_t() { Hist a, b = a; b.push(S); Hist c[2] = {a, b}; c[0] = c[1]; c[1].push(1); out(0, a.sum()); out(1, b.sum()); out(2, c[0].sum()); out(3, c[1].sum()); out(4, use(b) - b.sum()); }
+=== objects in the memory of the effect
+struct Spark { float pos, vel; uint8_t heat; uint16_t col; Spark() : pos(1.5f), vel(-0.5f), heat(200), col(7) {} void move() { pos += vel; heat -= 3; } };
+void mode_t() { if (!SEGENV.allocateData(sizeof(Spark) * 4)) return; Spark *s = reinterpret_cast<Spark *>(SEGENV.data); if (SEGENV.call == 0) for (int i = 0; i < 4; i++) { s[i] = Spark(); s[i].col = i * S; } for (int i = 0; i < 4; i++) s[i].move(); outf(0, s[3].pos); out(1, s[2].heat); out(2, s[3].col); out(3, sizeof(Spark)); }
+=== arrays of structs with default values and missing entries
+struct Lamp { uint8_t level = 200; int16_t hue = -5; bool on = S > 100; };
+void mode_t() { Lamp l[4] = {{1}, {2, 3}, {4, 5, false}}; int s = 0; for (auto &x : l) s = s * 3 + x.level + x.hue + x.on; out(0, s); static Lamp m[2][2]; m[1][0].level -= 7; out(1, m[1][0].level + m[0][1].hue + m[1][1].on); }
+=== constant and reference members
+struct View { const int n; int &target; const uint8_t *data; View(int a, int &t, const uint8_t *d) : n(a), target(t), data(d) {} void apply() const { target += n * data[1]; } };
+void mode_t() { int x = 3; uint8_t d[2] = {4, uint8_t(S)}; View v(2, x, d); v.apply(); d[1] = 1; v.apply(); out(0, x); View w = {5, v.target, d}; w.apply(); out(1, x); }
+=== constructor with default arguments and narrow types
+struct Env { uint8_t a; int8_t b; uint16_t c; Env(int x = 300, int y = 200, int z = -1) : a(x), b(y), c(z) {} };
+void mode_t() { Env e, f(S * 3), g{1, 2}, t[3] = {Env(5), {6, 7}}; out(0, e.a * 1000 + e.b); out(1, e.c); out(2, f.a); out(3, g.b + g.c); out(4, t[1].b + t[2].a + t[0].c); }
+=== template struct
+template<typename V, int N = 3> struct Ring { V v[N] = {}; int at = 0; void push(V x) { v[at] = x; at = (at + 1) % N; } V sum() const { V s = 0; for (int i = 0; i < N; i++) s += v[i]; return s; } static constexpr int size() { return N; } };
+void mode_t() { Ring<int> a; Ring<float, 2> b; Ring<uint8_t, 4> c; for (int i = 0; i < 5; i++) { a.push(S + i); b.push(i * 0.5f); c.push(i * 60); } out(0, a.sum()); outf(1, b.sum()); out(2, c.sum()); out(3, a.size() + b.size()); static Ring<int, 2> d; d.push(S); out(4, d.sum()); }
+=== methods that return references and pointers to members
+struct Grid { uint8_t c[3][4] = {}; uint8_t &at(int x, int y) { return c[y][x]; } uint8_t *row(int y) { return c[y]; } const uint8_t &at(int x, int y) const { return c[y][x]; } };
+static int read(const Grid &g) { return g.at(1, 2) + g.at(3, 0); } void mode_t() { Grid g; g.at(1, 2) = S; g.at(3, 0) += 5; g.row(1)[2] = 7; uint8_t &r = g.at(2, 1); r *= 2; out(0, read(g)); out(1, g.c[1][2]); }
+=== default values and constructor together
+struct Pul { float width = 2.5f; int age = 4; bool on; Pul(bool o) : on(o) { if (o) age = S; } Pul(float w, int a) : width(w), age(a), on(false) {} };
+void mode_t() { Pul p(true), q(false), r(1.5f, 6); outf(0, p.width + q.width + r.width); out(1, p.age * 100 + q.age * 10 + r.age); Pul t[] = {true, {0.5f, 9}, false}; out(2, t[0].age + t[1].age + t[2].age); }

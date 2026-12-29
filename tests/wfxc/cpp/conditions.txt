@@ -1,0 +1,46 @@
+Conditions, choices, loops, bindings and the order of evaluation
+
+=== declarations in conditions
+static int left = 0; static int take() { return left ? left-- : 0; }
+void mode_t() { left = S & 3 | 4; while (int x = take()) out(x, x * 10); if (int y = S - 100; y > 20) out(10, y); else out(11, y); if (const int z = I - 130) out(12, z); else out(13, z + 1); if (int *p = &left) *p = 9; out(14, left); if (auto k = S * 2; k == 256 && I) { int k2 = k; out(15, k2); } else if (k > 3) out(16, k); }
+=== declaration in the condition of a loop with continue and break
+void mode_t() { int n = 6; while (int x = n--) { if (x == 4) continue; if (x == 1) break; out(x, n); } out(0, n); for (int i = 0; int left = 4 - i; i++) { if (left == 2) continue; out(20 + i, left); } }
+=== choice without middle part
+static int calls = 0; static int f(int x) { calls++; return x; }
+void mode_t() { calls = 0; out(0, f(S) ?: 5); out(1, f(0) ?: f(6)); out(2, calls); const char *t = nullptr; out(3, (t ?: "ab")[1]); float z = 0; outf(4, z ?: 1.5f); int a = 0, b = I; out(5, a ?: b ?: 3); }
+=== choice as place
+struct Pt { int x; uint8_t c[2]; int get() const { return x + c[0]; } void set(int v) { x = v; } };
+void mode_t() { int a = 1, b = 2; (S > 100 ? a : b) = 10; (S > 200 ? a : b) += 5; out(0, a * 100 + b); Pt p = {3, {4, 5}}, q = {6, {7, 8}}; (S > 200 ? p : q).x++; (I > 100 ? p : q).set(50); (S > 100 ? p : q).c[1] = 99; out(1, p.x + p.c[1]); out(2, q.x); out(3, (S > 200 ? p : q).get()); int *r = &(S > 100 ? a : b); *r = 0; out(4, a); (S > 100 ? b : a)++; out(5, b); }
+=== choice of objects and temporaries
+struct Pt { int x = 4, y = 5; int sum() const { return x + y; } }; static Pt make(int k) { return {k, k + 1}; }
+void mode_t() { Pt a = {1, 2}; const Pt &r = S > 100 ? a : make(9); out(0, r.sum()); out(1, (S > 200 ? a : make(S)).sum()); Pt b = I > 100 ? Pt() : a; b.x++; out(2, b.x + a.x); out(3, (I > 200 ? Pt{7, 8} : make(I)).y); CRGB c = S > 100 ? CRGB(1, 2, 3) : CRGB(0); out(4, uint32_t(c)); }
+=== types of choices
+void mode_t() { uint8_t a = 200; int8_t b = -5; uint32_t c = 7; out(0, (S > 100 ? b : c) > 100u); outf(1, S > 100 ? a : 1.5f); out(2, sizeof(S > 1 ? a : b)); out(3, (S > 200 ? a : b) / 2); out(4, (S > 1 ? -1 : c) / 2); int64_t w = S > 1 ? -1 : 0LL; out(5, w >> 40); out(6, true ? 'a' : 1); }
+=== nested choices and chains of comparisons
+static int kind(int x) { return x < 10 ? 0 : x < 50 ? 1 : x < 200 ? x > 100 ? 2 : 3 : 4; }
+void mode_t() { for (int x : {5, 20, 60, 128, 220}) out(x, kind(x)); int a = S, b = I; out(0, a < b < 2); out(1, 1 < a < 1); out(2, a == b == 0); out(3, a > b > -1); out(4, !a < 1); out(6, -1 < a != b); }
+=== order of assignments
+static int g = 1; static int nx() { return g *= 2; } static int &place(int &x) { g += 100; return x; }
+void mode_t() { g = 1; int t[4] = {}; int i = 0; t[i] = ++i; out(0, t[0] * 10 + t[1]); i = 1; t[i++] = i; out(1, t[1] * 10 + i); int a = 5; place(a) = g; out(2, a); place(a) += nx(); out(3, a); a = 3; a += (a = 10); out(4, a); a = nx() + (a = 1); int x = 1, y = 2; x = y = x + 5; out(5, x * 10 + y); t[nx() & 3] = nx(); out(6, t[0] + t[1] + t[2] + t[3]); a -= a = 4; out(7, a); }
+=== order of and, or, comma
+static int n = 0; static bool f(int k, bool r) { n = n * 10 + k; return r; }
+void mode_t() { n = 0; bool a = f(1, true) && f(2, false) && f(3, true); out(0, n); n = 0; bool b = f(1, false) || f(2, true) || f(3, true); out(1, n); n = 0; bool c = f(1, false) && f(2, true) || f(3, true) && !f(4, true); out(2, n * 2 + c); int x = (f(5, true), n + 1); out(3, x + a + b); int i = 0, k = 0; for (; i < 5 && k < 3 || i == 0; i++, k += 2) n = i; out(4, n * 10 + k); if (f(1, S) & f(2, I)) out(5, 1); if (!(S > 100) || (I < 200 && S != I)) out(6, 1); }
+=== shifts are ordered
+static int n = 0; static int nx() { return ++n; } void mode_t() { n = 0; out(0, nx() << nx()); out(1, (nx() << nx()) + n); }
+=== bindings of structs and arrays
+struct Hit { int x; float y; uint8_t c[2]; }; static Hit make() { return {S, 2.5f, {1, 2}}; }
+void mode_t() { auto [x, y, c] = make(); x++; outf(0, x + y + c[1]); Hit h = make(); auto &[a, b, d] = h; a = 5; d[0] = 9; out(1, h.x * 10 + h.c[0]); const auto &[p, q, r] = h; h.x = 6; out(2, p); Hit t[3] = {{1}, {2}, h}; int s = 0; for (auto &[k, l, m] : t) { k *= 2; s += k + m[0]; } for (const auto [k, l, m] : t) s = s * 2 + k; out(3, s); int e[2] = {S, 7}; auto [u, v] = e; u = 0; out(4, e[0] + v); }
+=== loops over arrays, lists and references
+struct Dot { int x; uint8_t b; }; static Dot dots[3] = {{1, 2}, {3, 4}, {5, 6}};
+void mode_t() { for (Dot &d : dots) { d.x += S; if (d.b == 4) continue; d.b++; } int s = 0; for (const Dot &d : dots) s = s * 3 + d.x + d.b; for (Dot d : dots) d.x = 0; out(0, s); for (Dot *d = dots; d < dots + 3; ++d) s += d->x; out(1, s); int m[2][3] = {{1, 2, 3}, {4, 5, S}}; for (auto &row : m) for (int &v : row) v *= 2; out(2, m[1][2] + m[0][1]); for (int k = 0; auto v : {4, int(I), 6}) out(3 + k++, v); for (float f : {0.5f, 1.5f}) s += f * 2; out(9, s); }
+=== switch with ranges, fall through and declarations
+static int f(int x) { switch (x) { case -5 ... -1: return 1; case 0: case 1: { int k = x + 5; return k; } case 100 ... 200: x++; [[fallthrough]]; case 300: return x * 2; default: break; } return 9; }
+void mode_t() { for (int x : {-6, -5, -1, 0, 1, 2, 99, 100, 128, 200, 201, 300}) out(x & 0xFFF, f(x)); switch (int k = S & 3; k) { case 0: out(400, k); default: out(401, 1); break; case 2: out(402, 1); } switch (uint8_t(S + 200)) { case 72: out(403, 1); } }
+=== switch with break in loops and nested switches
+void mode_t() { int s = 0; for (int i = 0; i < 6; i++) { switch (i) { case 1: continue; case 3: break; case 4: switch (S & 1) { case 0: s += 100; break; case 1: s += 200; } s += 1000; break; default: s += i; } s *= 2; if (i == 4) break; } out(0, s); do { s--; if (s & 1) continue; if (s % 3 == 0) break; } while (s > 0); out(1, s); }
+=== loops that end in the middle
+void mode_t() { int i = 0, s = 0; for (;;) { if (++i > 20) break; if (i % 3) continue; for (int k = 0; ; k++) { if (k == i) break; if (k > 5) break; s += k; } } out(0, s); while (true) { s -= S; if (s < 0) break; } out(1, s); int n = 0; do n++; while (n * n < I); out(2, n); }
+=== increments in expressions
+void mode_t() { int i = S; int a = i++ * 2; int b = --i; out(0, a - b); uint8_t c = 255; out(1, c++); out(2, c--); out(3, c); out(4, ++c + 1); int8_t d = 127; d++; out(5, d); float f = 1.5f; f++; outf(6, f-- + f); bool x = false; x = !x; out(7, x); uint8_t t[3] = {5, 6, 7}; uint8_t *p = t; out(8, *p++ + *p); out(9, *++p); (*p)--; out(10, t[2]); int k = 0; t[k++]++; out(11, t[0] + k); }
+=== assignments as values
+void mode_t() { int a, b, c; a = b = c = S; out(0, a + b + c); uint8_t n; int w = n = 300; out(1, w); if ((a = I - 130)) out(2, 1); else out(2, 2); while ((b -= 50) > 0) c++; out(3, c); int d = (a = 3) + (b = 4); out(4, d); (a += 2) *= 3; out(5, a); ++(++b); out(6, b); float f; int q = f = 7.9f; out(7, q); }

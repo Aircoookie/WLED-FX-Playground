@@ -1,0 +1,86 @@
+=== 2c member with constructor, not in the constructor list
+struct Inner { int x; Inner() : x(5) {} }; struct Outer { Inner a; int y; Outer() { y = 3; } }; void mode_t() { Outer b; out(0, b.a.x); out(1, b.y); }
+=== 2f member with a constructor that has a default argument
+struct Rnd { uint16_t seed; Rnd(uint16_t s = 0x1234) : seed(s) {} }; struct Ent { Rnd r; int n; }; static Ent g; void mode_t() { static Ent e; out(0, e.r.seed); Ent l; l.n = 1; out(1, l.r.seed); out(2, g.r.seed); }
+=== 2g member with constructor: Outer x{} and Outer()
+struct Inner { int x; Inner() : x(5) {} }; struct Outer { Inner a; int y; }; int f(Outer o) { return o.a.x; } void mode_t() { Outer b{}; out(0, b.a.x); out(1, f(Outer())); Outer c = {}; out(2, c.a.x); }
+=== 12b self call in a lambda with [&]
+static int sum = 0; void f(int n) { int x = n; auto g = [&]() { if (n > 0) { f(n - 1); return; } sum += 1; }; g(); sum = sum * 10 + x; } void mode_t() { f(3); out(0, sum); }
+=== 14 std::min / std::max with one given type
+void mode_t() { out(0, std::min<uint8_t>(200, 300)); out(1, std::max<int>(3, S / 16.2f) * 10); }
+=== 21a unnamed bit field
+struct P { uint8_t a : 3; uint8_t : 2; uint8_t b : 3; }; void mode_t() { P p = {1, 2}; out(0, p.a); out(1, p.b); }
+=== 21b unnamed bit field and alignment
+struct P { uint8_t a; int : 8; uint8_t b; }; void mode_t() { out(0, sizeof(P)); }
+=== 22 method defined outside, two overloads with the same number of parameters
+struct P { int f(int a, int b = 5); int f(float a, int b = 7); }; int P::f(int a, int b) { return a + b; } int P::f(float a, int b) { return int(a) * 100 + b; } void mode_t() { P p; out(0, p.f(2)); out(1, p.f(1.5f)); }
+=== 23 template value parameter of type uint32_t
+template<uint32_t N> bool f(int x) { return x < N; } void mode_t() { out(0, f<5>(-1)); }
+=== 24 memcpy from a 64-bit constant
+void mode_t() { const uint64_t v = 0x1122334455667788ULL; uint32_t p[2]; memcpy(p, &v, 8); out(0, p[0]); out(1, p[1]); }
+=== 25 negative int16_t to uint32_t to float and back
+void mode_t() { int16_t s = -int(S) - 172; float f = (uint32_t)s; out(0, (uint32_t)f); outf(1, f); }
+=== 26a user operator,
+struct V { int x; }; V operator,(V a, V b) { return V{a.x * 10 + b.x}; } void mode_t() { V a{1}, b{2}; V c = (a, b); out(0, c.x); }
+=== 26b user operator! with operator bool
+struct V { int x; operator bool() const { return x > 5; } bool operator!() const { return x == 9; } }; void mode_t() { V a{9}; out(0, !a); }
+=== 27 function called constructor
+static int k = 0; void constructor(int a) { k += a; } void mode_t() { constructor(3); out(0, k); }
+=== 28a #if with ?:
+#if 0 ? 0 : 1
+#define X 1
+#else
+#define X 2
+#endif
+void mode_t() { out(0, X); }
+=== 28b #if with 64 bits
+#if (1 << 31) > 0 && 0x80000000 > 0 && (1 << 31 << 1) != 0
+#define X 1
+#else
+#define X 2
+#endif
+void mode_t() { out(0, X); }
+=== 28c #if with a character
+#if 'A' == 65
+#define X 1
+#else
+#define X 2
+#endif
+void mode_t() { out(0, X); }
+=== 28d #if with unsigned
+#if -1 > 0u
+#define X 1
+#else
+#define X 2
+#endif
+void mode_t() { out(0, X); }
+=== 28e #elifdef
+#define YES 1
+#if 0
+#define X 0
+#elifdef YES
+#define X 1
+#else
+#define X 2
+#endif
+void mode_t() { out(0, X); }
+=== 29 line continuation in a comment
+void mode_t() { int a = 1; // comment \
+a = 2;
+out(0, a); }
+=== 30a text with bytes above 127
+static const char t[] = "ä"; void mode_t() { out(0, uint8_t(t[0])); out(1, sizeof(t)); }
+=== 30b escapes
+static const char t[] = "\x0001"; static const char u[] = "\u00e4"; void mode_t() { out(0, sizeof(t)); out(1, sizeof(u)); }
+=== 31a sizeof a variable length array
+void mode_t() { int n = S - 127; int a[n]; a[0] = 1; out(0, sizeof(a)); }
+=== 31b overload declared after the caller
+int f(float a) { return 1; } int g() { return f(3); } int f(int a) { return 2; } void mode_t() { out(0, g()); }
+=== 31c member operator against a better free operator
+struct V { int x; int operator+(float b) const { return 1; } }; int operator+(V a, int b) { return 2; } void mode_t() { V a{5}; out(0, a + 3); }
+=== 31d template for T* and T
+template<class T> int f(T a) { return 1; } template<class T> int f(T* a) { return 2; } void mode_t() { int x = 1; out(0, f(&x)); }
+=== 31e decimal literal with double rounding
+void mode_t() { outf(0, 1.00000017881393432617187499f); outf(1, 1.00000017881393432617187501f); }
+=== 31f using-declaration in a function
+namespace a { int k = 5; } static int k = 9; void mode_t() { using a::k; out(0, k); }

@@ -1,0 +1,26 @@
+=== variable used in its own initialiser (outer variable of the same name)
+static int x = 1; void mode_t() { int x = x = 3; out(0, x); out(1, ::x); }
+=== address of the variable in its own initialiser
+static int p = 1; struct N { N* next; int v; }; void mode_t() { N n = {&n, 5}; out(0, n.next->v); out(1, n.next == &n); }
+=== address of the variable in its own initialiser, outer variable of the same name
+struct N { N* next; int v; }; static N n = {nullptr, 9}; void mode_t() { N n = {&n, 5}; out(0, n.next->v); }
+=== sizeof the variable in its own initialiser, outer variable of the same name
+static uint8_t a[7]; void mode_t() { int a = sizeof(a); out(0, a); }
+=== sizeof in its own initialiser, no outer variable
+void mode_t() { uint32_t a[3] = {sizeof(a), 2}; out(0, a[0]); int b = sizeof b; out(1, b); }
+=== the same in an inner block
+void mode_t() { int x = 4; { int x = (x = 6) + 1; out(0, x); } out(1, x); }
+=== for loop with a name of an outer variable
+void mode_t() { int i = 9; for (int i = 0, n = i + 3; i < n; i++) out(0, i); out(1, i); }
+=== second declarator uses the first
+static int a = 100; void mode_t() { int a = 1, b = a + 1, c = b + a; out(0, b); out(1, c); }
+=== void pointer to itself
+void mode_t() { void* p = &p; out(0, p == (void*)&p); }
+=== enum item used by the next one, outer name
+static const int A = 50; void mode_t() { enum { A = 3, B = A + 1 }; out(0, B); }
+=== parameter as default of nothing
+static int k = 4; int f(int a = k) { return a; } void mode_t() { int k = 9; out(0, f()); out(1, k); }
+=== lambda parameter with the name of an outer variable
+void mode_t() { int x = 5; auto f = [&](int x) { return x + 1; }; out(0, f(1)); out(1, x); }
+=== struct member initialised by a parameter of the same name
+struct P { int x, y; P(int x, int y) : x(x), y(y + x) { x = 77; this->y += x; } }; void mode_t() { P p(1, 2); out(0, p.x); out(1, p.y); }

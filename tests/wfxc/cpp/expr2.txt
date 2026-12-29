@@ -1,0 +1,42 @@
+=== ternary object method only
+struct P { int v; void inc() { v++; } }; void mode_t() { P a{1}, b{5}; (S > 100 ? a : b).inc(); out(0, a.v); out(1, b.v); (S < 100 ? a : b).inc(); out(2, a.v); out(3, b.v); }
+=== ternary member array write
+struct P { int v; int arr[2]; }; void mode_t() { P a{1, {1, 2}}, b{5, {3, 4}}; (S > 100 ? a : b).arr[1] = 9; out(2, a.arr[1]); out(3, b.arr[1]); }
+=== function result member array write
+struct P { int v; int arr[2]; }; static P gp{1, {2, 3}}; P f() { return gp; } P& r() { return gp; } void mode_t() { r().arr[1] = 9; out(0, gp.arr[1]); out(1, f().arr[1]); out(2, f().arr[S - 128]); }
+=== method on function result by reference
+struct P { int v; P& add(int k) { v += k; return *this; } P twice() const { return P{v * 2}; } }; static P gp{1}; P& r() { return gp; } void mode_t() { r().add(3).add(4); out(0, gp.v); r().twice().add(5); out(1, gp.v); out(2, r().twice().add(5).v); P* p = &r(); p->add(1)->*(&P::v); out(3, gp.v); }
+=== method chain on local
+struct P { int v; P& add(int k) { v += k; return *this; } }; void mode_t() { P a{1}; a.add(2).add(3); out(0, a.v); P b = a.add(1); b.add(100); out(1, a.v); out(2, b.v); P& c = a.add(1); c.v = 50; out(3, a.v); }
+=== user logical not on type with bool conversion
+static int n = 0; struct P { bool v; operator bool() const { return v; } bool operator!() const { n += 100; return v; } }; void mode_t() { P a{true}; out(0, !a); out(1, n); if (!a) out(2, 1); else out(2, 2); }
+=== user && with bool conversion
+static int n = 0; struct P { bool v; operator bool() const { return v; } }; bool operator&&(P a, P b) { n++; return a.v || b.v; } void mode_t() { P a{true}, b{false}; out(0, a && b); out(2, n); }
+=== user operators vector
+struct V { float x, y; V operator+(const V& o) const { return {x + o.x, y + o.y}; } V operator-() const { return {-x, -y}; } V& operator+=(const V& o) { x += o.x; y += o.y; return *this; } bool operator==(const V& o) const { return x == o.x && y == o.y; } float operator[](int i) const { return i ? y : x; } float operator()(int k) { return x * k; } }; V operator*(const V& a, float f) { return {a.x * f, a.y * f}; } V operator*(float f, const V& a) { return a * f; } void mode_t() { V a{1, 2}, b{3, 4}; V c = a + b * 2.0f; outf(0, c.x); outf(1, (2.0f * -a).y); (a += b) += b; outf(2, a.x); out(3, a == b); outf(5, a[1]); outf(6, a(3)); }
+=== friend function
+struct V { int x; friend int get(const V& v) { return v.x; } }; void mode_t() { V a{4}; out(0, get(a)); }
+=== operator member versus free
+struct V { int x; int operator+(int k) const { return x + k; } }; int operator+(const V& v, uint8_t k) { return 1000 + k; } void mode_t() { V a{4}; uint8_t u = 5; out(0, a + 5); out(1, a + u); }
+=== operator overload on argument type
+struct V { int x; int operator*(int k) const { return x * k; } float operator*(float k) const { return x * k + 0.5f; } int operator*(const V& o) const { return x * o.x + 100; } }; void mode_t() { V a{4}; out(0, a * 2); outf(1, a * 2.0f); out(2, a * a); out(3, a * (uint8_t)3); }
+=== operator bool in arithmetic and compare
+struct V { int x; operator int() const { return x; } }; void mode_t() { V a{4}, b{5}; out(0, a + b); out(1, a < b); out(2, a == 4); out(3, a * 1.5f > 5.9f); int t[6] = {0, 1, 2, 3, 4, 5}; out(4, t[a]); switch (a) { case 4: out(5, 1); } a.x = -a; out(6, a); }
+=== short circuit in conditions with assignments
+void mode_t() { int a = 0, b = 0; if ((a = 5) && (b = 0)) a = 9; out(0, a); out(1, b); if ((a = 0) || (b = 3)) a += b; out(2, a); bool c = a++ > 3 && b++ > 2; out(3, a); out(4, b); out(5, c); while (a-- && b) b--; out(6, a); out(7, b); }
+=== conditional types
+void mode_t() { uint8_t u = 200; int8_t s = -1; out(0, (true ? u : s)); out(1, (S ? s : u) >> 1); auto x = S ? 1 : 2.5f; outf(2, x); out(3, (S ? -1 : 1U) > 0); out(4, sizeof(S ? 1 : 1ULL)); int64_t q = S ? -1 : 1U; out(5, q >> 32); int64_t q2 = S ? -1 : 1; out(6, q2 >> 32); out(7, S ? S > 5 : 7); }
+=== nested conditionals with side effects
+void mode_t() { int a = 1, b = 2, c = 3; int r = S > 100 ? (I > 200 ? a++ : b++) : c++; out(0, r); out(1, a * 100 + b * 10 + c); r = a > 5 ? 1 : b > 2 ? 2 : c > 2 ? 3 : 4; out(2, r); }
+=== prefix postfix on types
+void mode_t() { uint8_t a = 255; int r = a++; out(0, r); out(1, a); r = --a; out(2, r); int8_t b = 127; r = ++b; out(3, r); r = b--; out(4, r); out(5, b); uint16_t c = 0; r = --c; out(6, r); bool d = false; d = !d; r = d; out(7, r); float f = 1.5f; r = f++ * 2; out(8, r); r = ++f; out(9, r); out(10, -a); out(11, ~a); out(12, !a); out(13, +b); out(14, ~c >> 4); }
+=== compound assignments with narrow types
+void mode_t() { uint8_t a = 250; a += 10; out(0, a); a -= 20; out(1, a); a *= 3; out(2, a); a /= 7; out(3, a); a %= 5; out(4, a); a = 0x81; a <<= 1; out(5, a); a = 0x81; a >>= 1; out(6, a); a ^= 0xFFF; out(7, a); int8_t b = -128; b >>= 1; out(8, b); b /= -1; out(9, b); b -= 200; out(10, b); b *= b; out(11, b); uint8_t c = 100; c *= 2.6f; out(12, c); c += 0.7; out(13, c); c -= 1.5f; out(14, c); int d = 7; d /= 2.0f; out(15, d); d *= 0.3f; out(16, d); uint32_t e = 5; e -= 6; out(17, e); e /= 2; out(18, e); e = -7; e /= -2; out(19, e); int g = -7; g /= 2u; out(20, g); g = -7; g %= 4; out(21, g); g = -7; g >>= 1u; out(22, g); uint16_t h = 60000; h += h; out(23, h); int k = 5; k += 1ULL << 33; out(24, k); }
+=== compound assignment result used
+void mode_t() { uint8_t a = 250; int r = (a += 10); out(0, r); r = (a -= 5) + 1000; out(1, r); int8_t b = 100; r = b += 100; out(2, r); float f = 1; r = (f += 0.75f) * 4; out(3, r); uint8_t c; r = c = 300; out(4, r); bool d; r = d = 7; out(5, r); int e; e = c = d = 5; out(6, e); uint16_t h; int8_t i; r = h = i = 200; out(7, r); }
+=== integer promotions
+void mode_t() { uint8_t a = 200, b = 100; out(0, a + b); out(1, a - b * 3); out(2, (b - a) / 2); out(3, (b - a) >> 1); out(4, (uint8_t)(b - a) >> 1); out(5, a * b * 1000); out(6, a << 24); out(7, a << 25); uint16_t c = 65535; out(8, c * c); out(9, (c * c) / 2); out(10, c + 1); int8_t d = -100; out(11, d * d); out(12, d - a); out(13, (uint8_t)d + a); out(14, d >> 2); out(15, (uint8_t)d >> 2); out(16, -d); out(17, d < a); out(18, d == (int8_t)156); out(19, (uint8_t)(a + b) < b); out(20, a + b < b); out(21, ~a & 0xFFFF); out(22, (a & b) == 64); out(23, a % 7 - b); }
+=== signed unsigned comparisons
+void mode_t() { int a = -1; uint32_t b = 1; uint16_t c = 1; out(0, a < b); out(1, a < c); out(2, a > 0u); out(3, a == 0xFFFFFFFF); out(4, (int64_t)a < b); out(5, a < (uint64_t)b); out(6, a < 1LL); unsigned long long d = a; out(7, d >> 32); d = b - 2; out(8, d >> 32); d = (unsigned)a; out(9, d >> 32); out(10, (b - 2) / 2); out(11, (int)(b - 2) / 2); out(12, a / b); out(13, a % 10u); out(14, a >> 1); out(15, a >> 1u); out(16, (uint32_t)a >> 1); out(17, a / 2u); out(18, -b); out(19, -b > 0); out(20, -c > 0); out(21, sizeof(int) - 5 > 0); out(22, max(a, 5)); }
+=== shifts by large and negative amounts at run time
+void mode_t() { int n = S - 96; uint32_t v = 0x80000001; out(0, v >> (n - 1)); out(1, v << (n - 1)); int s = -8; out(2, s >> 31); out(3, s >> (n - 31)); out(4, 1 << (n - 1)); uint8_t k = 9; out(5, 1 << k); out(6, (uint8_t)(1 << k)); uint64_t w = 1; out(7, (w << 40) >> 38); out(8, (w << n) >> n); out(9, (0x8000000000000000ULL >> (n + 31))); out(10, ((int64_t)0x8000000000000000LL >> 63)); out(11, 1ULL << n >> 32); out(12, 1 << 31 >> 31); out(13, 1u << 31 >> 31); }

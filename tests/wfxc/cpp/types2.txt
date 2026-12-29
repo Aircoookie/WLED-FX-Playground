@@ -1,0 +1,42 @@
+=== enum class compare with ==
+enum class Mo : uint8_t { a, b = 7, c }; void mode_t() { Mo m = Mo::c; out(1, m == Mo::c); }
+=== enum class switch
+enum class Mo : uint8_t { a, b = 7, c }; void mode_t() { Mo m = Mo::c; switch (m) { case Mo::a: out(2, 1); break; case Mo::c: out(2, 3); break; default: break; } }
+=== enum class order
+enum class Mo : uint8_t { a, b = 7, c }; void mode_t() { Mo m = Mo::c; out(5, m > Mo::a); }
+=== enum class conversion
+enum class Mo { a, b = 7, c }; void mode_t() { Mo m = Mo::c; int x = m; out(5, x); }
+=== enum class conversion to bool
+enum class Mo { a, b = 7, c }; void mode_t() { Mo m = Mo::c; if (m) out(5, 1); }
+=== enum class arithmetic
+enum class Mo { a, b = 7, c }; void mode_t() { Mo m = Mo::c; out(5, m + 1); }
+=== int to enum
+enum Mo { a, b = 7, c }; void mode_t() { Mo m = 1; out(5, m); }
+=== enum mixes
+enum Mo { a, b = 7, c }; enum No { d = 7 }; void mode_t() { Mo m = b; out(5, m == d); }
+=== literals
+void mode_t() { outf(1, 1e-3f); outf(2, .5f); outf(3, 5.f); outf(4, 1E+5f); out(5, 0b1011); out(6, 0777); out(7, 1'000'000); out(8, 0xFFu); out(9, 'a' + 1); out(10, '\n'); out(11, '\x41'); out(12, '\0'); out(13, '\101'); out(15, 100000000000LL >> 8); outf(16, 16777217.0f); outf(17, 0.1f + 0.2f); outf(18, 3.4028235e38f); outf(19, 1e-45f); outf(20, 1.17549435e-38f / 2); outf(21, 0.1f); outf(22, 8388609.5f); outf(23, 1.00000017881393432617187499f); outf(24, 1.00000017881393432617187501f); outf(25, 2.5e-45f); }
+=== hex float
+void mode_t() { outf(0, 0x1.8p3f); }
+=== multi character constant
+void mode_t() { out(14, 'AB'); }
+=== number suffixes
+void mode_t() { out(0, 10l); out(1, 10ul >> 1); out(2, 10LLU / 3); out(3, 0XfF); out(4, 0B11); out(5, 017); out(6, 1e2); out(7, 0x1e2); out(8, 0x1e+2); out(9, 1.e2f); outf(10, 1f); }
+=== number then dots
+void mode_t() { float x = 1.f; outf(0, 1.5F * x); outf(1, 0.f); outf(2, 00.5f); outf(3, 09.5f); }
+=== float to unsigned out of range high
+void mode_t() { float f = 3e9f * (S / 128); out(0, (uint32_t)f); uint32_t u = f; out(1, u); f = 4294967040.0f; out(2, (uint32_t)f); uint64_t q = f; out(3, q); }
+=== double literals
+void mode_t() { float f = 0.1; outf(0, f); float g = S * 0.1; outf(1, g); int x = 0.29 * 100; out(2, x); out(3, 0.1 + 0.2 == 0.3); out(4, (int)(S * 1.1)); float h = 1.0 / 3; outf(5, h); out(6, f == 0.1); }
+=== static const float tables
+static const float t[] = {0.1f, 1, -2, 3.5, 1e10f, 255 / 2, 255 / 2.0f}; static const uint8_t u[] = {(uint8_t)3.7f, 'a', 0xFF, 1 + 2}; void mode_t() { for (int i = 0; i < 7; i++) outf(i, t[i]); for (int i = 0; i < 4; i++) out(i, u[i]); out(9, sizeof t); }
+=== constants at compile time
+constexpr int a = 7 / 2 * 3; constexpr uint32_t b = -1; constexpr int8_t c = (int8_t)200; constexpr float d = 7 / 2; constexpr float e = 7 / 2.0f; constexpr bool g = 5; constexpr uint8_t h = 255 + 1 - 1; constexpr int64_t k = 1LL << 40; constexpr int m = b > 0 ? 1 : 2; constexpr int n = c < 0 ? 1 : 2; constexpr uint32_t o = ~0u >> 1; void mode_t() { out(0, a); out(1, b); out(2, c); outf(3, d); outf(4, e); out(5, g); out(6, h); out(7, k >> 38); out(8, m); out(9, n); out(10, o); }
+=== address of a 64 bit constant
+const uint64_t k = 0x1122334455667788ULL; const uint64_t* p = &k; static const uint64_t tt[2] = {0x1122334455667788ULL, 0x99AABBCCDDEEFF00ULL}; uint64_t f(const uint64_t& r) { return r; } void mode_t() { out(0, *p); out(1, *p >> 32); out(2, tt[1] >> 32); out(3, f(k) >> 32); out(4, tt[0]); const uint32_t* q = (const uint32_t*)&k; out(5, q[1]); uint8_t b[8]; memcpy(b, &k, 8); out(6, b[7]); }
+=== address of constants
+static const int k = 1000; static constexpr float ff = 1.5f; static const uint8_t u8c = 200; int rd(const int* p) { return *p; } int rr(const int& p) { return p; } void mode_t() { out(0, rd(&k)); out(1, rr(k)); out(2, rr(5)); const float* pf = &ff; outf(3, *pf); const uint8_t* pu = &u8c; out(4, *pu); const int loc = 7; const int* pl = &loc; out(5, *pl); }
+=== int to float negative range conversion, unsigned
+void mode_t() { int16_t s = -300 * (S / 128); float f = (uint32_t)s; uint32_t v = (uint32_t)f; out(0, v); outf(1, f); uint32_t w = s; float g = w; out(2, (uint32_t)g); out(3, (int)(float)(int16_t)s); uint16_t h = s; f = h; out(4, (uint32_t)f); out(5, (uint8_t)(float)(uint8_t)s); }
+=== int to float with unsigned from int range
+void mode_t() { int x = I - 200; float f = (unsigned)x; out(0, (uint32_t)f); outf(1, f * 0.5f); f = (uint32_t)(int8_t)I; out(2, (uint32_t)f); uint8_t a = I; f = (uint32_t)(a - 200); out(3, (uint32_t)f); out(4, (uint32_t)(f / 2)); }

@@ -1,0 +1,38 @@
+=== signed unsigned comparisons
+void mode_t() { int a = -1; uint32_t b = 1; uint16_t c = 1; out(0, a < b); out(1, a < c); out(2, a > 0u); out(3, a == 0xFFFFFFFF); out(4, (int64_t)a < b); out(5, a < (uint64_t)b); out(6, a < 1LL); unsigned long long d = a; out(7, d >> 32); d = b - 2; out(8, d >> 32); d = (unsigned)a; out(9, d >> 32); out(10, (b - 2) / 2); out(11, (int)(b - 2) / 2); out(12, a / b); out(13, a % 10u); out(14, a >> 1); out(15, a >> 1u); out(16, (uint32_t)a >> 1); out(17, a / 2u); out(18, -b); out(19, -b > 0); out(20, -c > 0); out(21, sizeof(int) - 5 > 0); }
+=== enum plain
+enum Co { red, green = 5, blue }; void mode_t() { Co c = blue; out(0, c); out(1, c + 1); int i = green; out(2, i); c = (Co)5; out(3, c == green); out(4, sizeof(Co)); switch (c) { case red: out(5, 1); break; case green: out(5, 2); break; default: break; } }
+=== enum large values
+enum { WHITE_ = 0xFFFFFFFF, HALF = 0x80000000 }; void mode_t() { out(0, WHITE_ > 0); out(1, WHITE_ >> 24); out(2, HALF > 5); out(3, HALF / 2); auto x = WHITE_; out(4, x >> 4); uint64_t q = WHITE_; out(5, q >> 32); outf(6, WHITE_); }
+=== enum large values named
+enum Cc { c1 = 0xFF0000FF, c2 = 3 }; void mode_t() { Cc x = c1; out(0, x > 0); out(1, x >> 28); out(2, x % 10); uint64_t q = x; out(3, q >> 32); }
+=== enum of only positive values is unsigned
+enum Co { red, green = 5, blue }; void mode_t() { Co c = red; out(0, (c - 1) > 0); out(1, c > -1); out(2, (c - 1) / 2); Co d = (Co)-1; out(3, d < 0); out(4, d > red); int64_t q = d; out(5, q >> 32); outf(6, d); }
+=== enum with negative values
+enum Co { neg = -1, zero, one }; void mode_t() { Co c = neg; out(0, (c - 1) > 0); out(1, c < 0); out(2, (c - 1) / 2); }
+=== enum with a type
+enum Mo : uint8_t { m0, m1 = 200, m2 }; void mode_t() { Mo m = m2; out(0, m); out(1, sizeof(Mo)); m = (Mo)300; out(2, m); out(3, m1 + 100); uint8_t x = m1; out(4, x); Mo t[3] = {m0, m1, m2}; out(5, sizeof t); out(6, t[2]); }
+=== enum class
+enum class Mo : uint8_t { a, b = 7, c }; void mode_t() { Mo m = Mo::c; out(0, (int)m); out(1, m == Mo::c); switch (m) { case Mo::a: out(2, 1); break; case Mo::c: out(2, 3); break; default: break; } out(3, static_cast<uint8_t>(Mo::b)); m = Mo(7); out(4, m == Mo::b); out(5, m > Mo::a); }
+=== enum in expressions of constants
+enum { K = 4, L = K * 2 + 1, M }; static uint8_t t[M]; void mode_t() { out(0, sizeof t); out(1, L); constexpr int z = M * 2; static int u[z]; out(2, sizeof u / sizeof u[0]); }
+=== enum int8
+enum Mo : int8_t { m0 = -5, m1 = 100 }; void mode_t() { Mo m = m0; out(0, m); out(1, m * 2); out(2, m < m1); }
+=== 64 bit arithmetic
+void mode_t() { uint64_t a = 0x123456789ABCDEF0ULL * (S - 127); int64_t b = -1234567890123LL * (S - 127); out(0, a >> 36); out(1, a * a >> 32); out(2, a / 1000003); out(3, a % 1000003); out(4, b / 1000); out(5, (b / 1000) >> 32); out(6, b % 1000); out(7, b >> 20); out(8, (uint64_t)b >> 20); out(9, (b >> 60)); out(10, a > (uint64_t)b); out(11, (int64_t)a > b); out(12, -b >> 8); out(13, ~a); out(14, (a ^ b) >> 32); out(15, a + b); out(16, (a + b) >> 32); out(17, (a - b) >> 32); int64_t c = b; c += 5; c *= -3; c -= 1; out(18, c); out(19, c >> 32); c <<= 7; out(20, c >> 32); c >>= 33; out(21, c); c++; --c; out(22, c--); out(23, c); }
+=== 64 bit and float
+void mode_t() { uint64_t a = 0x123456789ABCDEF0ULL * (S - 127); int64_t b = -1234567890123LL * (S - 127); outf(0, a); outf(1, b); float f = 1e15f; int64_t c = f; out(2, c); out(3, c >> 32); uint64_t d = f; out(4, d >> 32); f = -1e12f; c = f; out(5, c); out(6, c >> 32); outf(7, a * 0.5f); outf(8, (uint32_t)0xFFFFFFFF * 1.0f); outf(9, (int64_t)0x7FFFFFFFFFFFFFFFLL); outf(10, 0xFFFFFFFFFFFFFFFFULL); outf(11, (uint64_t)0x8000000080000001ULL); }
+=== 64 bit rounding to float
+void mode_t() { static const uint64_t t[] = {16777217ULL, 16777219ULL, 33554435ULL, 0x1000001000000001ULL, 0x1000001000000000ULL, 0x1000003000000000ULL, 0x8000008000000000ULL, 0x8000018000000000ULL, 0x8000008000000001ULL, 0xFFFFFF7FFFFFFFFFULL, 0xFFFFFF8000000000ULL, 4294967297ULL, 0x100000080ULL, 0x100000180ULL, 0x100000181ULL}; for (unsigned i = 0; i < sizeof t / 8; i++) { outf(i, t[i]); outf(100 + i, (int64_t)t[i]); outf(200 + i, -(int64_t)t[i]); outf(300 + i, (uint32_t)t[i]); outf(400 + i, (int32_t)t[i]); } }
+=== 64 bit logic and conditions
+void mode_t() { uint64_t a = 1ULL << 40; if (a) out(0, 1); else out(0, 2); out(1, !a); out(2, a && 1); out(3, a ? 5 : 6); bool b = a; out(4, b); int64_t c = 0; while (c < 3) c++; out(5, c); for (uint64_t i = 0xFFFFFFFEULL; i < 0x100000002ULL; i++) out(6, i >> 4); out(7, a == 0); out(8, a != (1ULL << 40)); uint8_t d = a >> 33; out(9, d); uint8_t t[4] = {1, 2, 3, 4}; out(10, t[c]); }
+=== long is 32 bit
+void mode_t() { long a = 2000000000L; long b = a + a; out(0, b < 0); unsigned long c = 4000000000UL; out(1, c + c); out(2, sizeof(a * 1L)); long long d = a; d += a; out(3, d > 0); out(4, (a * 2) / 2); int64_t e = a * 2; out(5, e >> 32); int64_t g = 3000000000; out(6, g >> 32); out(7, 3000000000 > 0); out(8, sizeof(3000000000)); out(9, sizeof(0xFFFFFFFF)); out(10, sizeof(2147483648)); out(11, -2147483648 < 0); }
+=== float to integer conversions
+void mode_t() { float f = S * 2.5f + 0.7f; out(0, (uint8_t)f); out(1, (int8_t)-f); out(2, (uint16_t)(f * 1000)); out(3, (int)f); out(4, (int)-f); f = 3.99f; uint8_t a = f; out(5, a); f = 254.9f; a = f; out(6, a); a = f + 0.05f; out(7, a); bool b = 0.1f; out(8, b); b = 0.0f; out(9, b); out(10, (bool)-0.0f); int x = 16777217; outf(11, x); outf(12, 16777217); outf(13, (float)x / 3); out(14, (int)(0.1f * 3 * 10)); out(15, (int)(1.0f / 3 * 3)); char c = 65.7f; out(16, c); int16_t s = -3.7f; out(17, s); out(18, lroundf(2.5f)); out(19, (int)roundf(-2.5f)); }
+=== float arithmetic
+void mode_t() { float a = S * 0.1f, b = I * 0.3f; outf(0, a + b); outf(1, a / b); outf(2, a - b * 3); outf(3, -a); outf(4, a * a + b * b); outf(5, 1 / a); outf(6, S / 7); outf(7, S / 7.0f); out(8, a < b); out(9, a == a); outf(10, fabsf(a - b)); outf(11, sqrtf(a)); outf(12, floorf(-a)); outf(13, ceilf(-a)); outf(14, fmodf(b, a)); outf(15, truncf(-b)); outf(16, roundf(a)); outf(17, fminf(a, b)); outf(18, a > b ? a : b); a += 1; a *= b; a -= 0.5f; a /= 3; outf(19, a); }
+=== hex float, literals
+void mode_t() { outf(0, 0x1.8p3f); outf(1, 1e-3f); outf(2, .5f); outf(3, 5.f); outf(4, 1E+5f); out(5, 0b1011); out(6, 0777); out(7, 1'000'000); out(8, 0xFFu); out(9, 'a' + 1); out(10, '\n'); out(11, '\x41'); out(12, '\0'); out(13, '\101'); out(14, 'AB'); out(15, 100000000000LL >> 8); outf(16, 16777217.0f); outf(17, 0.1f + 0.2f); outf(18, 3.4028235e38f); outf(19, 1e-45f); outf(20, 1.17549435e-38f / 2); }
+=== char is unsigned
+void mode_t() { char c = -1; out(0, c); out(1, c < 0); out(2, c >> 1); signed char d = -1; out(3, d); char t[] = {(char)200, 'a'}; out(4, t[0]); out(5, '\xFF'); out(6, '\xFF' > 0); const char* s = "\xC8"; out(7, s[0]); int k = 'z' - 'a'; out(8, k); c = 250; c += 10; out(9, c); out(10, sizeof(c + c)); out(11, (char)300); }

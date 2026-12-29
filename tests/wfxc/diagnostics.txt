@@ -1,0 +1,1099 @@
+Faulty effects and the messages of the compiler, see diagnostics.test.mjs
+
+=== missing semicolon
+void mode_x() {
+  int a = 1
+  SEGMENT.fill(a);
+}
+--- 2:12 error ';' is missing | end the declaration with a semicolon
+
+=== missing semicolon after call
+void mode_x() {
+  SEGMENT.fill(1)
+}
+--- 2:18 error ';' is missing | end the statement with a semicolon
+
+=== missing semicolon at the end of a struct
+struct Ball { float y; }
+void mode_x() {
+  Ball b; b.y = 1;
+  SEGMENT.fill(b.y);
+}
+--- 1:25 error ';' is missing | a struct ends with '};'
+
+=== missing closing brace of if
+void mode_x() {
+  if (SEGLEN > 1) {
+    SEGMENT.fill(1);
+}
+--- 2:19 error this '{' is never closed | add '}' in front of line 4, or correct the indentation
+
+=== one closing brace too many
+void mode_x() {
+  if (SEGLEN > 1) {
+    SEGMENT.fill(1);
+  }
+  }
+}
+--- 5:3 error there is one '}' too many | it ends the block that starts in line 1
+
+=== missing )
+void mode_x() {
+  SEGMENT.setPixelColor(1, RED;
+}
+--- 2:31 error ')' is missing | the '(' in line 2 is not closed
+
+=== missing " 
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@Speed;!,!;!;1;
+--- 4:47 error text is never closed | add " at the end
+
+=== unknown function, similar name
+void mode_x() {
+  SEGMENT.setPixelColour(1, RED);
+}
+--- 2:11 error SEGMENT has no member 'setPixelColour' | did you mean 'setPixelColor' or 'getPixelColor'?
+
+=== unknown function
+void mode_x() {
+  int x = blubber(3);
+  SEGMENT.fill(x);
+}
+--- 2:11 error the function 'blubber' does not exist | functions must be written above the place where they are used
+
+=== unknown variable, similar name
+void mode_x() {
+  int speed = SEGMENT.speed;
+  SEGMENT.fill(sped);
+}
+--- 3:16 error 'sped' is not declared | did you mean 'speed'?
+
+=== upper case
+void mode_x() {
+  segment.fill(1);
+}
+--- 2:3 error 'segment' is not declared | did you mean 'SEGMENT' or 'Segment'?
+
+=== too few arguments
+void mode_x() {
+  SEGMENT.setPixelColor(1);
+}
+--- 2:11 error 'setPixelColor' gets 1 argument, no version of it takes that many | setPixelColor(int n, unsigned c)  or  setPixelColor(unsigned n, unsigned c)  or  setPixelColor(int n, uint8_t r, uint8_t g, uint8_t b, uint8_t w = ...)  or  ...
+
+=== too many arguments
+void mode_x() {
+  SEGMENT.fill(1, 2, 3);
+}
+--- 2:11 error 'fill' gets 3 arguments, but needs 1 | fill(unsigned c)
+
+=== delay
+void mode_x() {
+  SEGMENT.fill(1);
+  delay(20);
+}
+--- 3:3 error 'delay' does not exist in WLED effects | effects must not wait: every call draws one frame and returns. Compare strip.now with a time stored in SEGENV.step
+
+=== Serial
+void mode_x() {
+  Serial.println("hello");
+  SEGMENT.fill(1);
+}
+--- 2:3 error 'Serial' does not exist in WLED effects | there is no serial port in effects. Show a value with SEGMENT.setPixelColor() while testing
+
+=== Serial.printf
+void mode_x() {
+  Serial.printf("%d", 3);
+  SEGMENT.fill(1);
+}
+--- 2:3 error 'Serial' does not exist in WLED effects | there is no serial port in effects. Show a value with SEGMENT.setPixelColor() while testing
+
+=== String
+void mode_x() {
+  String s = "abc";
+  SEGMENT.fill(1);
+}
+--- 2:3 error the type 'String' does not exist in WLED effects | texts are not supported in effects; const char name[] = "..." works for constants
+
+=== new
+void mode_x() {
+  uint8_t *p = new uint8_t[10];
+  SEGMENT.fill(p[0]);
+}
+--- 2:16 error 'new' is not supported | effects get memory from SEGENV.allocateData(bytes), its address is SEGENV.data; it is released automatically
+
+=== malloc
+void mode_x() {
+  uint8_t *p = (uint8_t*)malloc(10);
+  SEGMENT.fill(p[0]);
+  free(p);
+}
+--- 2:26 error 'malloc' does not exist in WLED effects | use SEGENV.allocateData(bytes): the memory is SEGENV.data, is kept between frames and released automatically
+--- 4:3 error 'free' does not exist in WLED effects | not needed: memory from SEGENV.allocateData() is released automatically
+
+=== std::vector
+#include <vector>
+static std::vector<int> v;
+void mode_x() {
+  v.push_back(1);
+  SEGMENT.fill(v[0]);
+}
+--- 2:13 error the type 'std::vector' does not exist in WLED effects | use an array: int values[50]; or SEGENV.allocateData(bytes) for memory that is kept between frames
+
+=== std::min
+void mode_x() {
+  SEGMENT.fill(std::min(3, 4));
+}
+
+=== other segment
+void mode_x() {
+  SEGMENT.fill(strip.getSegment(1).getPixelColor(0));
+}
+--- 2:22 error strip has no 'getSegment' in uploaded effects | an effect can only access its own segment (SEGMENT)
+
+=== strip._segments
+void mode_x() {
+  Segment &s = strip._segments[0];
+  SEGMENT.fill(s.speed);
+}
+--- 2:22 error strip has no '_segments' in uploaded effects | an effect can only access its own segment (SEGMENT)
+
+=== strip.setPixelColor
+void mode_x() {
+  strip.setPixelColor(1, 2);
+  strip.show();
+}
+--- 2:9 error strip has no 'setPixelColor' in uploaded effects | SEGMENT.setPixelColor(i, color)
+--- 3:9 error strip has no 'show' in uploaded effects | WLED shows the pixels itself after the effect returns
+
+=== no effect function
+int foo(int a) { return a; }
+--- 1:5 error no effect function found: its name must start with 'mode_' | void mode_my_effect() { SEGMENT.fill(SEGCOLOR(0)); }
+
+=== effect with another name
+void rainbow() {
+  SEGMENT.fill(1);
+}
+--- 1:6 error no effect function found: its name must start with 'mode_' | void mode_my_effect() { SEGMENT.fill(SEGCOLOR(0)); }
+
+=== uint16_t mode (old style)
+uint16_t mode_x() {
+  SEGMENT.fill(1);
+  return FRAMETIME;
+}
+--- 1:1 error effects have no result in this version of WLED: 'mode_x' must return void | write 'void' instead of 'uint16_t', and 'return;' instead of 'return FRAMETIME;'
+
+=== empty text (as is)
+
+--- 1:1 error no effect function found | void mode_my_effect() { SEGMENT.fill(SEGCOLOR(0)); }
+
+=== only comment (as is)
+// my effect
+--- 1:1 error no effect function found | void mode_my_effect() { SEGMENT.fill(SEGCOLOR(0)); }
+
+=== metadata missing (as is)
+void mode_x() {
+  SEGMENT.fill(1);
+}
+--- 1:6 warning the text with name and sliders of the effect is missing: it is called 'X' and gets all sliders | static const char _data_FX_MODE_X[] PROGMEM = "X@Speed,Intensity;!,!;!;1";
+
+=== metadata without @
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X";
+--- 4:47 error the metadata is too short | "My Effect@Speed;!,!;!;1"
+
+=== metadata without name
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "@Speed;!,!;!;1";
+--- 4:47 error the metadata must start with the name of the effect | "My Effect@Speed;!,!;!;1"
+
+=== metadata too many parts
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@Speed;!,!;!;1;sx=3;foo";
+--- 4:47 warning the metadata has 6 parts, only 5 are used | Name@sliders;colors;palette;flags;defaults
+
+=== metadata too many sliders
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@a,b,c,d,e,f,g,h,i,j;!,!;!;1";
+--- 4:47 warning the metadata has 10 sliders and checkboxes, at most 8 are possible | 5 sliders (speed, intensity, custom1..3) and 3 checkboxes
+
+=== metadata wrong dimension
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@Speed;!,!;!;3";
+
+=== metadata wrong default
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@Speed;!,!;!;1;speed=3";
+--- 4:47 warning unknown default value 'speed' | possible are sx, ix, c1, c2, c3, o1, o2, o3, pal, m12, si, fx, mi, rY, mY, rev, of, gp, sp, col, bri, transpose
+
+=== include WLED
+#include "wled.h"
+void mode_x() {
+  SEGMENT.fill(1);
+}
+
+=== include unknown
+#include "mylib.h"
+void mode_x() {
+  myLibCall();
+  SEGMENT.fill(1);
+}
+--- 3:3 error the function 'myLibCall' does not exist | functions must be written above the place where they are used
+
+=== sketch with setup and loop (as is)
+#include <FastLED.h>
+#define NUM_LEDS 60
+#define DATA_PIN 6
+CRGB leds[NUM_LEDS];
+void setup() {
+  FastLED.addLeds<WS2812B, DATA_PIN, GRB>(leds, NUM_LEDS);
+}
+void loop() {
+  fill_rainbow(leds, NUM_LEDS, 0, 7);
+  FastLED.show();
+  delay(10);
+}
+--- 8:6 error this is an Arduino program with setup() and loop(), not a WLED effect | an effect is one function that draws a single frame and returns: void mode_my_effect() { SEGMENT.fill(SEGCOLOR(0)); }
+--- 6:3 error 'FastLED' does not exist in WLED effects | WLED shows the pixels itself after the effect returns
+--- 9:3 error 'fill_rainbow' does not exist in WLED effects | use a loop with SEGMENT.setPixelColor(i, SEGMENT.color_wheel(i * 255 / SEGLEN))
+--- 11:3 error 'delay' does not exist in WLED effects | effects must not wait: every call draws one frame and returns. Compare strip.now with a time stored in SEGENV.step
+
+=== NeoPixel sketch (as is)
+#include <Adafruit_NeoPixel.h>
+Adafruit_NeoPixel pixels(60, 6, NEO_GRB + NEO_KHZ800);
+void setup() { pixels.begin(); }
+void loop() {
+  for (int i = 0; i < 60; i++) pixels.setPixelColor(i, pixels.Color(0, 150, 0));
+  pixels.show();
+}
+--- 4:6 error this is an Arduino program with setup() and loop(), not a WLED effect | an effect is one function that draws a single frame and returns: void mode_my_effect() { SEGMENT.fill(SEGCOLOR(0)); }
+--- 2:1 error the type 'Adafruit_NeoPixel' does not exist in WLED effects | WLED controls the LEDs: an effect sets colors with SEGMENT.setPixelColor(i, color)
+
+=== leds[] in an effect
+void mode_x() {
+  for (int i = 0; i < SEGLEN; i++) leds[i] = CHSV(i, 255, 255);
+}
+--- 2:36 error 'leds' does not exist in WLED effects | there is no leds[] array: write with SEGMENT.setPixelColor(i, color), read with SEGMENT.getPixelColor(i)
+
+=== fill_rainbow
+void mode_x() {
+  fill_rainbow(leds, SEGLEN, 0, 7);
+}
+--- 2:3 error 'fill_rainbow' does not exist in WLED effects | use a loop with SEGMENT.setPixelColor(i, SEGMENT.color_wheel(i * 255 / SEGLEN))
+
+=== EVERY_N_MILLISECONDS
+void mode_x() {
+  EVERY_N_MILLISECONDS(20) { SEGENV.aux0++; }
+  SEGMENT.fill(SEGENV.aux0);
+}
+--- 2:3 error 'EVERY_N_MILLISECONDS' does not exist in WLED effects | if (strip.now - SEGENV.step >= 20) { SEGENV.step = strip.now; ... }
+
+=== usermod (as is)
+class MyMod : public Usermod {
+ public:
+  void loop() { }
+};
+--- 1:13 error a usermod cannot be uploaded: it is a part of the firmware | only effects can be uploaded: void mode_my_effect() { ... }
+
+=== virtual class
+class A { public: virtual int f() { return 1; } };
+void mode_x() {
+  A a;
+  SEGMENT.fill(a.f());
+}
+--- 1:19 error virtual functions are not supported | leave out 'virtual'; a switch can choose between several functions
+
+=== recursion
+static int f(int n) {
+  return n < 2 ? 1 : f(n - 1) + f(n - 2);
+}
+void mode_x() {
+  SEGMENT.fill(f(5));
+}
+--- 2:22 error 'f' calls itself: recursion is not supported | use a loop
+
+=== text as number
+void mode_x() {
+  int a = "abc";
+  SEGMENT.fill(a);
+}
+--- 2:11 error a text cannot become 'int' | texts are no numbers; colors are numbers like 0xFF0000, or RED, SEGCOLOR(0), RGBW32(r, g, b, 0)
+
+=== color as text
+void mode_x() {
+  SEGMENT.fill("red");
+}
+--- 2:16 error argument 1 of 'fill' has the type 'const char[4]', but 'unsigned' is needed | texts are no numbers; colors are numbers like 0xFF0000, or RED, SEGCOLOR(0), RGBW32(r, g, b, 0)
+
+=== CRGB for fill
+void mode_x() {
+  SEGMENT.fill(CRGB(1, 2, 3));
+}
+--- 2:16 error argument 1 of 'fill' has the type 'CRGB', but 'unsigned' is needed | write uint32_t(color) or RGBW32(color.r, color.g, color.b, 0)
+
+=== = in a condition
+void mode_x() {
+  int a = 3;
+  if (a = 4) SEGMENT.fill(a);
+}
+--- 3:9 warning '=' changes the variable; a comparison is written '==' | use == to compare, or put the assignment in extra parentheses
+
+=== return with value
+void mode_x() {
+  SEGMENT.fill(1);
+  return 5;
+}
+--- 3:10 error 'mode_x' is declared with 'void': it cannot return a value | write 'return;' - effects draw with SEGMENT.setPixelColor()
+
+=== missing return
+static int f(int a) {
+  a++;
+}
+void mode_x() {
+  SEGMENT.fill(f(1));
+}
+--- 3:1 warning 'f' can end without a result | add 'return ...;' at the end of the function
+
+=== use before declaration
+void mode_x() {
+  SEGMENT.fill(later(1));
+}
+static int later(int a) { return a; }
+--- 2:16 error 'later' is declared only in line 4, below this place | move it in front of the function that uses it
+
+=== declared twice
+void mode_x() {
+  int a = 1;
+  int a = 2;
+  SEGMENT.fill(a);
+}
+--- 3:7 error 'a' is already declared in line 2 | use another name, or remove the type to assign a new value
+
+=== array index constant outside
+void mode_x() {
+  int a[3] = {1, 2, 3};
+  SEGMENT.fill(a[5]);
+}
+--- 3:18 warning the index 5 is outside of the array: it has 3 elements (0..2)
+
+=== static array of size SEGLEN
+static uint8_t heat[SEGLEN];
+void mode_x() {
+  SEGMENT.fill(heat[0]);
+}
+--- 1:21 error the size of an array needs a constant | use a number; memory whose size depends on SEGLEN comes from SEGENV.allocateData(bytes)
+
+=== very large array
+static uint32_t buffer[100000];
+void mode_x() {
+  SEGMENT.fill(buffer[0]);
+}
+--- 1:24 error the array is too large: 400000 bytes | an effect has at most about 60000 bytes, and SEGENV.allocateData() gives at most 65000: use a smaller type, or fewer elements
+
+=== variable in namespace
+namespace a { int b; }
+void mode_x() {
+  SEGMENT.fill(a::b);
+}
+
+=== three independent errors
+void mode_x() {
+  int a = foo1(3);
+  SEGMENT.setPixelColour(a, 3);
+  delay(5);
+  SEGMENT.fill(xyz);
+}
+--- 2:11 error the function 'foo1' does not exist | functions must be written above the place where they are used
+--- 3:11 error SEGMENT has no member 'setPixelColour' | did you mean 'setPixelColor' or 'getPixelColor'?
+--- 4:3 error 'delay' does not exist in WLED effects | effects must not wait: every call draws one frame and returns. Compare strip.now with a time stored in SEGENV.step
+--- 5:16 error 'xyz' is not declared | variables must be declared before they are used: int xyz = 0;
+
+=== word order
+void mode_x() {
+  for (int i = 0; i < SEGLEN; i++ {
+    SEGMENT.setPixelColor(i, 3);
+  }
+}
+--- 2:34 error ')' is missing after the parts of 'for' | the '(' in line 2 is not closed
+
+=== else without if
+void mode_x() {
+  if (SEGLEN > 1);
+    SEGMENT.fill(1);
+  else SEGMENT.fill(2);
+}
+--- 4:3 error 'else' without 'if' | check the braces and that there is no ';' behind the condition
+--- 2:18 warning the ';' ends the 'if': nothing depends on the condition | remove the ';'
+
+=== python style (as is)
+def mode_x():
+  SEGMENT.fill(1)
+--- 1:13 error unexpected ':' after the parameter list | the function body starts with '{'
+
+=== javascript (as is)
+function mode_x() {
+  let a = 1;
+  SEGMENT.fill(a);
+}
+--- 1:1 error 'function' is not C++ | effects are written in C++: void mode_my_effect() { ... }
+
+=== try catch
+void mode_x() {
+  try { SEGMENT.fill(1); } catch (...) { }
+}
+--- 2:3 error exceptions are not supported | remove try and catch
+
+=== goto
+void mode_x() {
+  int i = 0;
+again:
+  i++;
+  if (i < 5) goto again;
+  SEGMENT.fill(i);
+}
+--- 3:1 error labels and goto are not supported | use break, continue, return or a function
+--- 5:14 error goto is not supported | use break, continue, return or a function
+
+=== inline assembler
+void mode_x() {
+  asm("nop");
+  SEGMENT.fill(1);
+}
+--- 2:3 error 'asm' is not supported
+
+=== pinMode
+void mode_x() {
+  digitalWrite(2, HIGH);
+  SEGMENT.fill(analogRead(34));
+}
+--- 2:3 error 'digitalWrite' does not exist in WLED effects | effects cannot access pins
+--- 3:16 error 'analogRead' does not exist in WLED effects | effects cannot access pins
+
+=== yield
+void mode_x() {
+  yield();
+  SEGMENT.fill(1);
+}
+--- 2:3 error 'yield' does not exist in WLED effects | not needed: every call draws one frame and returns
+
+=== random without wait
+void mode_x() {
+  SEGMENT.fill(random(255));
+}
+
+=== SEGMENT.data without allocateData
+void mode_x() {
+  uint8_t *heat = SEGENV.data;
+  heat[0]++;
+  SEGMENT.fill(heat[0]);
+}
+--- 2:26 warning SEGENV.data has no memory: SEGENV.allocateData() is never called | if (!SEGENV.allocateData(bytes)) FX_FALLBACK_STATIC;
+
+=== typographic quotes
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = “X@Speed;!,!;!;1”;
+--- 4:47 error the quotes “ cannot be used in a program | use straight quotes: "
+
+=== german letter in a name
+void mode_x() {
+  int größe = 1;
+  SEGMENT.fill(größe);
+}
+
+=== markdown code fence (as is)
+```cpp
+void mode_x() {
+  SEGMENT.fill(1);
+}
+```
+--- 1:1 error this line does not belong to the program | remove the lines with ```
+--- 5:1 error this line does not belong to the program | remove the lines with ```
+
+=== =<
+void mode_x() {
+  if (SEGLEN =< 3) return;
+  SEGMENT.fill(1);
+}
+--- 2:14 error '=<' is no operator | write '<='
+
+=== =>
+void mode_x() {
+  if (SEGLEN => 3) return;
+  SEGMENT.fill(1);
+}
+--- 2:14 error '=>' is no operator | write '>='
+
+=== and or
+void mode_x() {
+  if (SEGLEN > 3 and SEGLEN < 9 or SEGLEN == 1) return;
+  SEGMENT.fill(1);
+}
+
+=== commas in for
+void mode_x() {
+  for (int i = 0, i < 5, i++) SEGMENT.setPixelColor(i, 1);
+}
+--- 2:17 error the parts of 'for' are separated by ';', not by ',' | the form is: for (int i = 0; i < SEGLEN; i++) { ... }
+
+=== SEGCOLOR[0]
+void mode_x() {
+  SEGMENT.fill(SEGCOLOR[0]);
+}
+--- 2:16 error 'SEGCOLOR' needs parentheses | SEGCOLOR(x)
+
+=== SEGCOLOR without
+void mode_x() {
+  SEGMENT.fill(SEGCOLOR);
+}
+--- 2:16 error 'SEGCOLOR' needs parentheses | SEGCOLOR(x)
+
+=== pixel = color
+void mode_x() {
+  SEGMENT.getPixelColor(1) = RED;
+}
+--- 2:11 error '=' needs a variable | write SEGMENT.setPixelColor(...)
+
+=== const changed
+void mode_x() {
+  const int a = 1;
+  a = 2;
+  SEGMENT.fill(a);
+}
+--- 3:3 error 'a' is constant and cannot be changed | remove 'const' from its declaration
+
+=== array assigned
+void mode_x() {
+  int a[3];
+  a = 5;
+  SEGMENT.fill(a[0]);
+}
+--- 3:3 error the array 'a' cannot be assigned as a whole | assign the elements one by one, or use memcpy()
+
+=== endless loop
+void mode_x() {
+  while (true) {
+    SEGMENT.fill(1);
+  }
+}
+--- 1:6 warning 'mode_x' never ends: a loop has no exit | every call of an effect draws one frame and returns; the device stops an effect that takes too long
+
+=== endless for
+static void wait() { for (;;); }
+void mode_x() {
+  wait();
+  SEGMENT.fill(1);
+}
+--- 1:13 warning 'wait' never ends: a loop has no exit | every call of an effect draws one frame and returns; the device stops an effect that takes too long
+
+=== elseif
+void mode_x() {
+  if (SEGLEN > 5) SEGMENT.fill(1);
+  elseif (SEGLEN > 3) SEGMENT.fill(2);
+}
+--- 3:3 error 'elseif' does not exist in WLED effects | write 'else if'
+
+=== semicolon after if
+void mode_x() {
+  if (SEGLEN > 5);
+  { SEGMENT.fill(1); }
+}
+--- 2:18 warning the ';' ends the 'if': nothing depends on the condition | remove the ';'
+
+=== function in function
+void mode_x() {
+  int twice(int a) { return a * 2; }
+  SEGMENT.fill(twice(1));
+}
+--- 2:7 error the function 'twice' is inside of another function | functions must be outside of each other: check the braces, or use a lambda function
+
+=== function without type
+twice(int a) { return a * 2; }
+void mode_x() {
+  SEGMENT.fill(twice(1));
+}
+--- 1:1 error the function 'twice' needs a type for its result | void twice(...) if it has no result
+
+=== forgotten parentheses
+void mode_x {
+  SEGMENT.fill(1);
+}
+--- 1:12 error '()' is missing behind 'mode_x' | a function is written like this: void mode_x() { ... }
+
+=== call without parentheses
+void mode_x() {
+  SEGMENT.fill 1;
+}
+--- 2:16 error unexpected '1' | an operator or ';' is missing in front of it
+
+=== two effects
+void mode_a() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_A[] PROGMEM = "A one@!;!;!;1";
+void mode_b() {
+  SEGMENT.fill(2);
+}
+static const char _data_FX_MODE_B[] PROGMEM = "B two@!;!;!;1";
+--- 1:6 warning 'mode_a' is not used: the last effect of the text is 'mode_b' | every effect needs its own text
+
+=== addEffect in the text
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@Speed;!,!;!;1";
+void setup() { strip.addEffect(255, &mode_x, _data_FX_MODE_X); }
+--- 5:22 error strip has no 'addEffect' in uploaded effects | not needed: the effect is registered automatically
+
+=== effect with parameters
+void mode_x(int a) {
+  SEGMENT.fill(a);
+}
+--- 1:17 error the effect function 'mode_x' must not have parameters | the settings are in SEGMENT.speed, SEGMENT.intensity, SEGMENT.custom1 ...
+
+=== metadata with html
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "<b>X</b>@Speed;!,!;!;1";
+--- 4:47 error the metadata must not contain the character <
+
+=== metadata too long
+void mode_x() {
+  SEGMENT.fill(1);
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,long name,;!,!;!;1";
+--- 4:47 error the metadata is too long: 310 bytes, at most 255 are possible
+
+=== metadata as variable without static
+void mode_x() {
+  SEGMENT.fill(1);
+}
+const char *_data_FX_MODE_X = "Name@Speed;!,!;!;1";
+
+=== const char array [][]
+void mode_x() {
+  const char* names[] = {"a", "b"};
+  SEGMENT.fill(names[1][0]);
+}
+
+=== sizeof pointer
+void mode_x() {
+  uint8_t *p = SEGENV.data;
+  if (!SEGENV.allocateData(5)) return;
+  p = SEGENV.data;
+  memset(p, 0, sizeof(p));
+  SEGMENT.fill(p[0]);
+}
+
+=== range for
+void mode_x() {
+  int a[] = {1, 2, 3};
+  for (int &x : a) x++;
+  for (auto x : a) SEGMENT.fill(x);
+}
+
+=== division by zero
+void mode_x() {
+  SEGMENT.fill(5 / 0);
+}
+--- 2:18 error division by zero
+
+=== missing #
+define NUM 5
+void mode_x() {
+  SEGMENT.fill(NUM);
+}
+--- 1:1 error the type 'define' does not exist in WLED effects | a line for the preprocessor starts with '#': #define
+--- 1:12 error unexpected '5' | an operator or ';' is missing in front of it
+
+=== unknown # line
+#defin NUM 5
+void mode_x() {
+  SEGMENT.fill(1);
+}
+--- 1:2 error unknown directive '#defin' | did you mean '#define'?
+
+=== #if without #endif
+#ifdef ESP32
+void mode_x() {
+  SEGMENT.fill(1);
+}
+--- 1:1 error #if without #endif
+
+=== macro too few args
+#define ADD(a, b) ((a) + (b))
+void mode_x() {
+  SEGMENT.fill(ADD(1));
+}
+--- 3:16 error 'ADD' needs 2 arguments, but gets 1 | ADD(a, b)
+
+=== error in a macro
+#define BAD (x + 1)
+void mode_x() {
+  SEGMENT.fill(BAD);
+}
+--- 3:16 error 'x' is not declared | variables must be declared before they are used: int x = 0;
+
+=== uint32
+void mode_x() {
+  uint32 c = 1;
+  SEGMENT.fill(c);
+}
+--- 2:3 error the type 'uint32' does not exist in WLED effects | uint32_t
+
+=== int64 literal
+void mode_x() {
+  uint64_t c = 0xFFFFFFFFFF;
+  SEGMENT.fill(c >> 8);
+}
+
+=== missing operator
+void mode_x() {
+  int a = 3 4;
+  SEGMENT.fill(a);
+}
+--- 2:13 error unexpected '4' | an operator or ';' is missing in front of it
+
+=== keyword as name
+void mode_x() {
+  int new = 3;
+  SEGMENT.fill(new);
+}
+--- 2:7 error 'new' is a reserved word and cannot be used as a name
+--- 3:16 error 'new' is not supported | effects get memory from SEGENV.allocateData(bytes), its address is SEGENV.data; it is released automatically
+
+=== break outside
+void mode_x() {
+  break;
+}
+--- 2:3 error 'break' is only possible in a loop or switch
+
+=== std::sort
+#include <algorithm>
+void mode_x() {
+  int a[3] = {3, 1, 2};
+  std::sort(a, a + 3);
+  SEGMENT.fill(a[0]);
+}
+--- 4:8 error 'sort' does not exist in WLED effects | write a small loop that sorts the array
+
+=== float index
+void mode_x() {
+  int a[3] = {3, 1, 2};
+  float f = 1;
+  SEGMENT.fill(a[f]);
+}
+--- 4:18 error an index must be a whole number, this is 'float' | convert with int(value)
+
+=== float %
+void mode_x() {
+  float f = 5;
+  SEGMENT.fill(f % 2);
+}
+--- 3:18 error '%' needs whole numbers | use fmodf(a, b) for floats
+
+=== lambda with recursion
+void mode_x() {
+  auto f = [&](int a) { return a + 1; };
+  SEGMENT.fill(f(1, 2));
+}
+--- 3:16 error the lambda function gets 2 arguments, but needs 1
+
+=== not initialised
+void mode_x() {
+  int a;
+  SEGMENT.fill(a);
+}
+
+=== the palette is a setting of the user
+void mode_x() {
+  SEGMENT.palette = 6;
+  SEGMENT.fill(SEGMENT.color_from_palette(3, false, false, 0));
+}
+--- 2:11 warning SEGMENT.palette is a setting of the user: what the effect writes there is lost after the frame | color_from_palette() does not see the change. Use a palette of your own: CRGBPalette16 pal = ...; ColorFromPalette(pal, index)
+
+=== the colors are settings of the user
+void mode_x() {
+  SEGMENT.colors[0] = RED;
+  SEGMENT.fill(SEGCOLOR(0));
+}
+--- 2:17 warning SEGMENT.colors is a setting of the user: what the effect writes there is lost after the frame | use a variable of your own for the color
+
+=== a variable of the file reads a setting
+static int speed = SEGMENT.speed / 2;
+void mode_x() {
+  SEGMENT.fill(speed);
+}
+--- 1:12 warning 'speed' gets its value only once, in the first call of the effect | read SEGMENT and the time inside of the functions
+
+=== a function has the name of a macro
+static float sq(float x) { return x * x; }
+void mode_x() {
+  SEGMENT.fill(sq(2.0f));
+}
+--- 1:14 error a name is expected instead of '(' | 'sq' is a macro in WLED: sq(x) is replaced by other text. Use another name
+
+=== a function template has the name of a macro
+template<class T> T sq(T x) { return x * x; }
+void mode_x() {
+  SEGMENT.fill(sq(2));
+}
+--- 1:21 error a name is expected instead of '(' | 'sq' is a macro in WLED: sq(x) is replaced by other text. Use another name
+
+=== a struct has the name of a macro
+struct B { int x; B(int v) : x(v) {} };
+void mode_x() {
+  B b(3);
+  SEGMENT.fill(b.x);
+}
+--- 1:19 error a type is expected instead of '(' | 'B' is a macro in WLED: B(c) is replaced by other text. Use another name
+--- 1:8 warning 'B' is also a macro in WLED: B(c) is replaced by other text | use another name for this type
+
+=== values for a struct template do not fit
+template<class T, int N> struct Ring { T d[N]; };
+void mode_x() {
+  Ring<4, int> r;
+  Ring<int> q;
+  SEGMENT.fill(1);
+}
+--- 3:3 error argument 1 of 'Ring' must be a type | Ring<T, N>
+--- 4:3 error the arguments in < > do not fit to 'Ring' | Ring<T, N>
+
+=== particles without a system
+struct Dot { int x; };
+void mode_x() {
+  Particle p;
+  p.x = 1;
+}
+--- 3:3 error the type 'Particle' does not exist in WLED effects | define an own struct, or use the particle system: PSparticle
+
+=== particle system without its number of dimensions
+void mode_x() {
+  ParticleSystem *PartSys = nullptr;
+  if (SEGMENT.call == 0) return;
+}
+--- 2:3 error the type 'ParticleSystem' does not exist in WLED effects | ParticleSystem2D (matrix) or ParticleSystem1D (strip)
+
+=== particle system that was not declared
+void mode_x() {
+  if (SEGMENT.call == 0) initParticleSystem2D(PartSys, 1);
+  PartSys->update();
+}
+--- 2:47 error 'PartSys' does not exist in WLED effects | ParticleSystem2D *PartSys = nullptr; (strip: ParticleSystem1D), see the example "Two Jets"
+
+=== types of the particle system without a system
+#include "FXparticleSystem.h"
+void mode_x() {
+  PSsource source;
+  source.source.x = PS_P_RADIUS;
+  SEGMENT.setPixelColor(0, source.source.x);
+}
+
+=== particle system without the else branch
+void mode_x() {
+  ParticleSystem2D *PartSys = nullptr;
+  if (SEGENV.call == 0) {
+    if (!initParticleSystem2D(PartSys, 1)) FX_FALLBACK_STATIC;
+    PartSys->setKillOutOfBounds(true);
+  }
+  PartSys->updateSystem();
+  PartSys->sprayEmit(PartSys->sources[0]);
+  PartSys->update();
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@;;!;2";
+--- 4:10 warning 'PartSys' is nullptr in all frames after the first one | behind the block of the first frame: else PartSys = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+
+=== particle system without the else branch, with a check of the pointer, on a strip
+void mode_x() {
+  ParticleSystem1D *system;
+  const bool first = SEGMENT.call < 1;
+  if (first && !initParticleSystem1D(system, 1)) FX_FALLBACK_STATIC;
+  if (!system) return;
+  system->update();
+}
+--- 4:17 warning 'system' is nullptr in all frames after the first one | behind the block of the first frame: else system = reinterpret_cast<ParticleSystem1D *>(SEGENV.data);
+
+=== the pointer of a particle system is kept in other ways: no message
+static ParticleSystem1D *kept;
+void every_frame() { ParticleSystem1D *system = nullptr; if (!initParticleSystem1D(system, 1)) return; if (SEGENV.call == 0) system->setBounce(true); system->update(); }
+void on_strips() { ParticleSystem1D *system = nullptr; if (!SEGMENT.is2D()) initParticleSystem1D(system, 1); if (system && SEGENV.call == 0) system->update(); }
+void starts_again() { ParticleSystem1D *system = nullptr; if (SEGMENT.check1) SEGENV.call = 0; if (SEGENV.call == 0) initParticleSystem1D(system, 1); if (system) system->update(); }
+void from_variable() { ParticleSystem1D *system = kept; if (SEGENV.call == 0) { initParticleSystem1D(system, 1); kept = system; } system->update(); }
+void first_frame_only() { if (SEGENV.call == 0) { ParticleSystem1D *system; if (initParticleSystem1D(system, 1)) system->setBounce(true); } }
+void mode_x() {
+  if (SEGENV.call == 0) initParticleSystem1D(kept, 1);
+  kept->update();
+  every_frame(); on_strips(); starts_again(); from_variable(); first_frame_only();
+}
+
+=== particle system that is never created
+void mode_x() {
+  ParticleSystem2D *PartSys = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+  PartSys->update();
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@;;!;2";
+--- 2:75 warning there is no particle system: initParticleSystem2D() is never called | if (SEGENV.call == 0) { if (!initParticleSystem2D(PartSys, 1)) FX_FALLBACK_STATIC; }
+
+=== own memory in an effect with particles
+void mode_x() {
+  ParticleSystem2D *PartSys = nullptr;
+  if (SEGENV.call == 0) {
+    if (!initParticleSystem2D(PartSys, 1)) FX_FALLBACK_STATIC;
+    if (!SEGENV.allocateData(100)) FX_FALLBACK_STATIC;
+  }
+  else PartSys = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+  PartSys->update();
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@;;!;2";
+--- 5:17 warning allocateData() and initParticleSystem2D() use the same memory: each destroys the data of the other | own memory: initParticleSystem2D(PartSys, sources, bytes), its address is PartSys->PSdataEnd
+
+=== own memory in an effect with particles, on a strip
+void mode_x() {
+  ParticleSystem1D *PartSys = nullptr;
+  if (!SEGENV.allocateData(100)) FX_FALLBACK_STATIC;
+  if (SEGENV.call == 0) initParticleSystem1D(PartSys, 1);
+  else PartSys = reinterpret_cast<ParticleSystem1D *>(SEGENV.data);
+  PartSys->update();
+}
+--- 3:15 warning allocateData() and initParticleSystem1D() use the same memory: each destroys the data of the other | own memory: initParticleSystem1D(PartSys, sources, 255, bytes), its address is PartSys->PSdataEnd
+
+=== own memory on a strip, particles on a matrix: no message
+void mode_x() {
+  if (!strip.isMatrix) {
+    if (!SEGENV.allocateData(SEGLEN)) FX_FALLBACK_STATIC;
+    SEGMENT.fill(SEGENV.data[0]++);
+    return;
+  }
+  ParticleSystem2D *PartSys = nullptr;
+  if (SEGENV.call == 0) { if (!initParticleSystem2D(PartSys, 1)) FX_FALLBACK_STATIC; }
+  else PartSys = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+  PartSys->update();
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@;!;!;12";
+
+=== own memory if there is no particle system: no message
+void mode_x() {
+  ParticleSystem1D *PartSys = nullptr;
+  if (SEGENV.call == 0) {
+    const bool found = initParticleSystem1D(PartSys, 1);
+    if (!found && !SEGENV.allocateData(SEGLEN)) FX_FALLBACK_STATIC;
+    SEGENV.aux0 = found;
+  }
+  else if (SEGENV.aux0) PartSys = reinterpret_cast<ParticleSystem1D *>(SEGENV.data);
+  if (PartSys) PartSys->update();
+  else SEGMENT.fill(SEGENV.data[0]++);
+}
+
+=== particle system as object instead of pointer
+struct Scene { int hue; ParticleSystem1D water; };
+ParticleSystem2D scene;
+void mode_x() {
+  static ParticleSystem2D stars[2];
+  ParticleSystem2D ps;
+  ParticleSystem2D empty = {}, of_size(16, 16, 256, 4), copy = *reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+  ps.updateSystem();
+  ps.update();
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@;;!;2";
+--- 1:42 error 'water' must be a pointer: only initParticleSystem1D() can create a particle system | ParticleSystem1D *water = nullptr; if (SEGENV.call == 0) { if (!initParticleSystem1D(water, 1)) FX_FALLBACK_STATIC; } else water = reinterpret_cast<ParticleSystem1D *>(SEGENV.data);
+--- 2:18 error 'scene' must be a pointer: only initParticleSystem2D() can create a particle system | ParticleSystem2D *scene = nullptr; if (SEGENV.call == 0) { if (!initParticleSystem2D(scene, 1)) FX_FALLBACK_STATIC; } else scene = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+--- 4:27 error 'stars' must be a pointer: only initParticleSystem2D() can create a particle system | ParticleSystem2D *stars = nullptr; if (SEGENV.call == 0) { if (!initParticleSystem2D(stars, 1)) FX_FALLBACK_STATIC; } else stars = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+--- 5:20 error 'ps' must be a pointer: only initParticleSystem2D() can create a particle system | ParticleSystem2D *ps = nullptr; if (SEGENV.call == 0) { if (!initParticleSystem2D(ps, 1)) FX_FALLBACK_STATIC; } else ps = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+--- 6:20 error 'empty' must be a pointer: only initParticleSystem2D() can create a particle system | ParticleSystem2D *empty = nullptr; if (SEGENV.call == 0) { if (!initParticleSystem2D(empty, 1)) FX_FALLBACK_STATIC; } else empty = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+--- 6:32 error 'of_size' must be a pointer: only initParticleSystem2D() can create a particle system | ParticleSystem2D *of_size = nullptr; if (SEGENV.call == 0) { if (!initParticleSystem2D(of_size, 1)) FX_FALLBACK_STATIC; } else of_size = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+
+=== copy of a particle system: no message
+void mode_x() {
+  ParticleSystem1D *PartSys = nullptr;
+  if (SEGENV.call == 0) { if (!initParticleSystem1D(PartSys, 1)) FX_FALLBACK_STATIC; }
+  else PartSys = reinterpret_cast<ParticleSystem1D *>(SEGENV.data);
+  ParticleSystem1D second = *PartSys;
+  auto third(*PartSys);
+  second.setParticleSize(80);
+  second.update();
+  third.update();
+}
+
+=== own class with the name of WLED's particle system: no message
+struct ParticleSystem1D { int x; void update() { x++; SEGMENT.setPixelColor(x % SEGLEN, RED); } };
+static ParticleSystem1D mine;
+void mode_x() {
+  SEGMENT.fill(BLACK);
+  mine.update();
+}
+
+=== number of particles and sources
+void mode_x() {
+  ParticleSystem1D *PartSys = reinterpret_cast<ParticleSystem1D *>(SEGENV.data);
+  if (SEGENV.call == 0) initParticleSystem1D(PartSys, 1);
+  for (auto &p : PartSys->particles) p.hue++;
+  for (int i = 0; i < PartSys->particles.size(); i++) PartSys->particles[i].hue++;
+  PartSys->sources.length();
+  PartSys.update();
+}
+--- 4:27 error 'for (... : ...)' needs an array, this is 'PSparticle1D *' | use for (uint32_t i = 0; i < PartSys->usedParticles; i++)
+--- 5:42 error 'particles' is a pointer | one of them is PartSys->particles[i], their number is PartSys->usedParticles
+--- 6:20 error 'sources' is a pointer | one of them is PartSys->sources[i], their number is PartSys->numSources
+--- 7:11 error 'PartSys' is a pointer | use '->' instead of '.'
+
+=== size of a pointer that is no list of particles
+struct Drop { int y; };
+void mode_x() {
+  if (!SEGENV.allocateData(100)) FX_FALLBACK_STATIC;
+  Drop *drops = reinterpret_cast<Drop *>(SEGENV.data);
+  SEGMENT.fill(drops.size());
+  SEGMENT.fill(SEGENV.data.size());
+}
+--- 5:22 error 'drops' is a pointer | the number of elements is not known for a pointer: keep it in a variable
+--- 6:28 error 'data' is a pointer | the number of elements is not known for a pointer: keep it in a variable
+
+=== flags of particles where they were in earlier versions of WLED
+void mode_x() {
+  ParticleSystem2D *PartSys = reinterpret_cast<ParticleSystem2D *>(SEGENV.data);
+  if (SEGENV.call == 0) initParticleSystem2D(PartSys, 1);
+  PartSys->particles[0].perpetual = true;
+  PartSys->sources[0].source.collide = true;
+  PartSys->sources[0].collide = true;
+  PartSys->particles[0].fixed = true;
+}
+static const char _data_FX_MODE_X[] PROGMEM = "X@;;!;2";
+--- 4:25 error 'PSparticle' has no member 'perpetual' | PartSys->particleFlags[i].perpetual, for a source: sourceFlags.perpetual
+--- 5:30 error 'PSparticle' has no member 'collide' | PartSys->particleFlags[i].collide, for a source: sourceFlags.collide
+--- 6:23 error 'PSsource' has no member 'collide' | PartSys->particleFlags[i].collide, for a source: sourceFlags.collide
+--- 7:25 error 'PSparticle' has no member 'fixed' | members: x, y, ttl, vx, vy, hue, sat
+
+=== flags of particles on a strip
+void mode_x() {
+  ParticleSystem1D *PartSys = reinterpret_cast<ParticleSystem1D *>(SEGENV.data);
+  if (SEGENV.call == 0) initParticleSystem1D(PartSys, 1);
+  PartSys->particles[0].fixed = true;
+}
+--- 4:25 error 'PSparticle1D' has no member 'fixed' | PartSys->particleFlags[i].fixed, for a source: sourceFlags.fixed
+
+=== arrays that are too large
+static uint8_t large[62000];
+static uint8_t larger[65200];
+static uint32_t largest[20000];
+void mode_x() {
+  uint8_t local[62000];
+  SEGMENT.fill(large[0] + larger[0] + largest[0] + local[0]);
+}
+--- 1:16 error 'large' is too large: 62000 bytes | large buffers belong into SEGENV.allocateData()
+--- 2:16 error 'larger' is too large: 65200 bytes | an effect has at most about 60000 bytes, and SEGENV.allocateData() gives at most 65000: use a smaller type, or fewer elements
+--- 3:25 error the array is too large: 80000 bytes | an effect has at most about 60000 bytes, and SEGENV.allocateData() gives at most 65000: use a smaller type, or fewer elements
+--- 5:11 error 'local' is too large: 62000 bytes | large buffers belong into SEGENV.allocateData()

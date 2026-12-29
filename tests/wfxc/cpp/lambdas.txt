@@ -1,0 +1,55 @@
+Lambda functions: captures, copies, state, parameters of templates
+
+=== copies and references together
+void mode_t() { int a = S, b = I, c = 3; auto f = [=, &a](int k) { a += b * k; return a + c; }; auto g = [&, a](int k) { b += a; c = k; return a; }; b = 1; out(0, f(2)); out(1, a); out(2, g(9)); out(3, b * 10 + c); out(4, f(1)); }
+=== captures with values
+void mode_t() { int b = S; auto f = [y = b + 1, &z = b](int k) { z += k; return y * 2 + z; }; b = 7; out(0, f(3)); out(1, b); auto g = [b = b * 2, c = uint8_t(300), d = 1.5f]() { return b + c + d; }; outf(2, g()); }
+=== arrays by value
+void mode_t() { int t[3] = {S, 2, 3}; struct { int v[2]; } s = {{4, I}}; auto f = [t, s](int i) { return t[i] + s.v[i & 1]; }; t[0] = 0; s.v[0] = 0; out(0, f(0)); out(1, f(1)); auto g = [=]() mutable { t[1]++; return t[1] + t[2]; }; out(2, g()); out(3, g()); out(4, t[1]); }
+=== mutable state
+void mode_t() { int n = S; auto next = [n]() mutable { return n++; }; out(0, next()); out(1, next()); out(2, n); auto rnd = [x = uint32_t(I)]() mutable { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return x; }; for (int i = 0; i < 3; i++) out(3 + i, rnd()); }
+=== copies of a lambda function with state
+void mode_t() { auto a = [n = S]() mutable { return ++n; }; out(0, a()); auto b = a; out(1, b()); out(2, b()); out(3, a()); a = b; }
+=== state in a loop starts again
+void mode_t() { for (int i = 0; i < 3; i++) { auto f = [k = i * S]() mutable { k += 5; return k; }; f(); out(i, f()); } }
+=== lambda function as argument of a template
+template<typename F> static int each(int n, F f) { int s = 0; for (int i = 0; i < n; i++) s += f(i); return s; } template<typename F> static void twice(F &&f) { f(); f(); }
+void mode_t() { int k = S, c = 0; out(0, each(4, [k](int i) { return i * k; })); out(1, each(3, [&](int i) { c += i; return c; })); out(2, c); twice([&] { c *= 2; }); out(3, c); auto g = [&c]() { c++; }; twice(g); out(4, c); }
+=== lambda function as auto parameter
+static void paint(auto f, int n) { for (int i = 0; i < n; i++) out(i, f(i)); } static int apply(const auto &f, int x) { return f(f(x)); }
+void mode_t() { int o = I; paint([=](int i) { return i * i + o; }, 3); out(5, apply([](int v) { return v * 3 + 1; }, S)); auto up = [o](int v) { return v + o; }; out(6, apply(up, 1)); }
+=== generic lambda function
+void mode_t() { auto mx = [](auto a, auto b) { return a > b ? a : b; }; out(0, mx(S, 200)); outf(1, mx(1.5f, 2.5f)); auto sum = [](const auto &t) { int s = 0; for (auto v : t) s += v; return s; }; uint8_t a[3] = {1, 2, uint8_t(S)}; int b[2] = {I, -5}; out(2, sum(a)); out(3, sum(b)); }
+=== lambda function in a lambda function
+void mode_t() { int a = S; auto outer = [&](int x) { int y = x * 2; auto inner = [&, x](int z) { a += z; y++; return x + y + z; }; int r = inner(1) + inner(2); return r * 1000 + y; }; out(0, outer(3)); out(1, a); out(2, outer(a)); }
+=== lambda function with several returns
+void mode_t() { auto f = [](int x) -> float { if (x > 100) return 1; if (x < 0) return 0.5f; for (int i = 0; i < 9; i++) if (i * i > x) return i; return 2; }; outf(0, f(S)); outf(1, f(-1)); outf(2, f(20)); outf(3, f(90)); auto g = [](int x) { if (x & 1) return 'a'; return 'b'; }; out(4, g(S)); }
+=== this in a lambda function
+struct Bug { int x = 1, v = 2; int run(int n) { auto step = [this](int k) { x += v * k; }; for (int i = 0; i < n; i++) step(i); auto get = [=]() { return x + v; }; v = 50; auto copy = [*this]() { return x + v; }; x = 0; return get() * 1000 + copy(); } };
+void mode_t() { Bug b; out(0, b.run(4)); out(1, b.x); b.x = S; out(2, b.run(2)); }
+=== lambda function called at once
+void mode_t() { const int k = [&] { if (S > 100) return 7; return 8; }(); static const int j = [](int a) { return a * 2; }(S); out(0, k); out(1, j); int s = [](int a, int b) { return a - b; }(I, 4); out(2, s); }
+=== changes through a reference in a loop
+void mode_t() { uint8_t px[6] = {}; auto set = [&](int i, uint8_t c) { if (i >= 0 && i < 6) px[i] += c; }; for (int i = -1; i < 7; i++) { set(i, S); set(i + 1, i); } for (int i = 0; i < 6; i++) out(i, px[i]); }
+=== chosen lambda function result as place
+void mode_t() { int a = 1, b = 2; auto pick = [&](bool x) -> int & { return x ? a : b; }; pick(S > 100) = 40; pick(false) += 5; out(0, a); out(1, b); pick(true)++; out(2, a); }
+=== lambda function without captures as function pointer
+static int run(int (*f)(int), int x) { return f(x) + 1; } static int half(int x) { return x / 2; }
+void mode_t() { out(0, run([](int x) { return x * 5; }, S)); out(1, run(half, I)); constexpr auto k = [](int x) { return x + 2; }; out(2, k(S)); }
+=== struct values in and out
+struct Pt { int x, y; }; void mode_t() { Pt o = {S, 1}; auto add = [o](Pt a, const Pt &b) { return Pt{a.x + b.x + o.x, a.y + b.y + o.y}; }; Pt r = add({1, 2}, {3, 4}); o.x = 0; out(0, r.x); out(1, add(r, r).y); }
+=== parameters with default values
+void mode_t() { auto f = [](int a, int b = 5, uint8_t c = 300) { return a * 100 + b * 10 + c; }; out(0, f(S)); out(1, f(1, 2)); out(2, f(1, 2, 3)); }
+=== lambda functions in branches
+void mode_t() { int r = 0; if (S > 100) { auto f = [&](int x) { r += x; }; f(1); f(2); } else { auto f = [&](int x) { r -= x; }; f(5); } auto g = [&r](int x) { return S > 200 ? r : x; }; out(0, r); out(1, g(8)); }
+=== captured pointer and loop variable
+void mode_t() { int t[4] = {1, 2, 3, 4}, *p = t; for (int &v : t) { auto f = [v, p, &v2 = v]() { v2 = v * 10 + p[0]; }; f(); } for (int i = 0; i < 4; i++) out(i, t[i]); }
+=== constexpr values need no capture
+void mode_t() { constexpr int N = 4; const int k = 3; static int st = S; auto f = [](int x) { return x * N + k + st; }; out(0, f(I)); }
+=== recursion with a parameter for the function is refused
+void mode_t() { auto f = [](auto self, int n) -> int { return n < 2 ? 1 : n * self(self, n - 1); }; out(0, f(f, 5)); }
+=== lambda function in a method of a struct with static
+struct Cn { int k; int go() { auto f = [this]() { static int calls = 0; calls += k; return calls; }; return f() + f(); } };
+void mode_t() { Cn a{S}, b{1}; out(0, a.go()); out(1, b.go()); }
+=== captures do not see later changes of a constant table
+void mode_t() { const int t[2] = {S, I}; auto f = [t](int i) { return t[i]; }; auto g = [&t](int i) { return t[i] * 2; }; out(0, f(1) + g(0)); auto h = f; out(1, h(0)); }

@@ -1,0 +1,72 @@
+Constant arrays and structs whose values are only known at run time
+
+=== table in a function that is inserted twice
+static int pick(int a, int k) { const int t[4] = {a, a * 2, a + 7, 9}; return t[k & 3]; }
+void mode_t() { for (int i = 0; i < 4; i++) { out(i, pick(S, i)); out(i + 10, pick(I, 3 - i)); } }
+=== table in a loop with the counter
+void mode_t() { for (int i = 0; i < 3; i++) { const uint8_t t[3] = {uint8_t(i * 90), uint8_t(S + i), 7}; const uint8_t *p = t; for (int k = 0; k < 3; k++) out(i * 3 + k, p[(k + i) % 3]); } }
+=== constexpr table beside a table with run-time values
+void mode_t() { constexpr int a[3] = {10, 20, 30}; const int b[3] = {a[0] + S, a[1], a[2] - I}; int s = 0; for (int i = 0; i < 3; i++) s = s * 7 + a[i] * b[(i + S) % 3]; out(0, s); }
+=== table of structs from parameters
+struct Pt { int16_t x, y; uint8_t c[3]; };
+static int sum(int a, uint8_t b) { const Pt t[3] = {{int16_t(a), int16_t(-a), {b, 1, 2}}, {5, 6, {7, b, 9}}, {int16_t(b), 0}}; int r = 0; for (const Pt &p : t) for (int i = 0; i < 3; i++) r = r * 3 + p.x - p.y * 2 + p.c[i]; return r; }
+void mode_t() { out(0, sum(S, I)); out(1, sum(-5, 250)); out(2, sum(I, S)); }
+=== table of colors from parameters
+static uint32_t mix(CRGB a, const CRGB &b, int k) { const CRGB t[4] = {a, b, CRGB(a.r, b.g, 7), CRGB(0x102030)}; const CRGB &c = t[k & 3]; return uint32_t(c) + t[(k + 1) & 3].g; }
+void mode_t() { for (int i = 0; i < 5; i++) out(i, mix(CRGB(S, i, I), CRGB(SEGCOLOR(1)), i)); }
+=== table with two dimensions and missing values
+void mode_t() { const uint8_t t[3][4] = {{uint8_t(S), 2}, {}, {9, uint8_t(I), uint8_t(S + I)}}; for (int i = 0; i < 12; i++) out(i, t[i / 4][i % 4]); }
+=== pointer to one of two tables
+void mode_t() { const int *p = nullptr; const int a[3] = {S, I, 3}, b[3] = {4, S, I}; p = S > 100 ? a : b; out(0, p[1]); p = S > 200 ? a : b; out(1, p[2]); }
+=== table in a lambda function
+void mode_t() { auto f = [](int a, int k) { const int t[] = {a, a + 1, a * a}; return t[k]; }; for (int i = 0; i < 3; i++) out(i, f(S, i) + f(I, 2 - i)); }
+=== table with floats
+void mode_t() { const float t[3] = {S / 4.0f, 1.5f, float(I)}; float s = 0; for (int i = 0; i < 3; i++) s += t[i] * t[2 - i]; outf(0, s); }
+=== values with side effects are computed once and in order
+static int n = 0; static int nx() { return ++n; }
+void mode_t() { const int t[4] = {nx(), nx() * 10, 5, nx() * 100}; out(0, t[0]); out(1, t[1]); out(2, t[3]); out(3, n); out(4, t[0] + t[0]); }
+=== struct with an array of run-time values
+struct Cfg { int n; float f[2]; const char *name; };
+void mode_t() { const Cfg c = {S, {I / 4.0f, 2}, "ab"}; const Cfg &d = c; outf(0, d.f[0] + d.f[1]); out(1, d.n + d.name[1]); const Cfg e[2] = {c, {1, {2}, "xyz"}}; out(2, e[0].n); out(3, e[1].name[2]); outf(4, e[S & 1].f[1]); }
+=== table from the values of another table
+void mode_t() { const int a[4] = {1, S, 3, I}; const int b[4] = {a[3], a[2], a[1], a[0]}; const int c[2][2] = {{a[1], b[1]}, {a[0] + b[3], b[0] - a[3]}}; for (int i = 0; i < 4; i++) { out(i, b[i]); out(4 + i, c[i >> 1][i & 1]); } }
+=== table in branches
+void mode_t() { int r = 0; if (S > 100) { const int t[2] = {S, 4}; r = t[I & 1]; } else { const int t[2] = {3, I}; r = t[1]; } out(0, r); switch (I & 3) { case 2: { const int t[3] = {I, 6, S}; out(1, t[SEGMENT.call]); break; } default: { const int t[1] = {S}; out(2, t[0]); } } }
+=== copies of a constant struct
+struct Row { uint8_t v[4]; };
+void mode_t() { const Row a = {{1, uint8_t(S), 3, 4}}; Row b = a; b.v[0] = 50; const Row c[2] = {a, b}; for (int i = 0; i < 8; i++) out(i, c[i / 4].v[i % 4]); b.v[1] = 9; out(8, c[1].v[1]); }
+=== references to computed values
+void mode_t() { const int &a = S + 1; const CRGB &c = CRGB(S, 1, 2); const float &f = a * 0.5f; out(0, a); out(1, c.r + c.b); outf(2, f); int x = 5; const int &r = x; x = 6; out(3, r); }
+=== table of 64 bit values
+void mode_t() { const uint64_t t[3] = {uint64_t(S) << 40, 5, uint64_t(I) * 10000000000ULL}; for (int i = 0; i < 3; i++) { out(i, t[i]); out(i + 3, t[i] >> 32); } }
+=== table of bool and enum values
+enum class Dir : uint8_t { Up, Down, Left };
+void mode_t() { const bool on[3] = {S > 100, false, I > 200}; const Dir d[2] = {S > 100 ? Dir::Left : Dir::Up, Dir::Down}; out(0, on[0] * 4 + on[1] * 2 + on[2]); out(1, int(d[0]) * 10 + int(d[1])); out(2, d[SEGMENT.call & 1] == Dir::Left); }
+=== table of pointers to variables
+void mode_t() { int a = S, b = I; int *const t[2] = {&a, &b}; *t[0] += 5; *t[1] = 7; out(0, a); out(1, b); const int *const u[2] = {&b, &a}; a = 77; out(2, *u[1]); out(3, *u[0]); }
+=== table of texts
+void mode_t() { const char *const t[3] = {"one", S > 100 ? "two" : "2", "three"}; for (int i = 0; i < 3; i++) out(i, t[i][0] * 256 + strlen(t[i])); }
+=== table with the size of its values
+template<typename V, size_t N> constexpr size_t count(const V (&)[N]) { return N; }
+void mode_t() { const uint16_t t[] = {uint16_t(S), 1, 2, uint16_t(I), 4}; out(0, count(t)); out(1, sizeof(t)); int s = 0; for (auto v : t) s += v; out(2, s); }
+=== table passed to functions
+static int at(const uint8_t *t, int i) { return t[i]; } static int all(const uint8_t (&t)[4]) { int s = 0; for (uint8_t v : t) s = s * 3 + v; return s; }
+void mode_t() { const uint8_t t[4] = {uint8_t(S), uint8_t(I), 3, uint8_t(SEGMENT.call)}; out(0, at(t, 1) + at(t + 2, 1)); out(1, all(t)); }
+=== constant objects with methods and a constructor
+struct Wave { int a, b; constexpr Wave(int x, int y = 3) : a(x), b(y) {} constexpr int at(int t) const { return a * t + b; } };
+void mode_t() { const Wave w[3] = {Wave(S), {I, 4}, 5}; constexpr Wave k(2, 1); static constexpr Wave c[2] = {{1, 2}, Wave(3)}; int s = 0; for (int i = 0; i < 3; i++) s += w[i].at(i + 1); out(0, s); out(1, k.at(S)); out(2, c[S & 1].at(I) + c[1].b); }
+=== all values constant, read with a run-time index
+struct Key { uint8_t n; int8_t d; uint16_t w[2]; };
+static const Key keys[] = {{1, -1, {500, 60000}}, {2, 3, {4}}, {255, -128, {7, 8}}}; static const uint8_t sine[8] PROGMEM = {0, 90, 127, 90, 0, 166, 129, 166};
+void mode_t() { for (int i = 0; i < 6; i++) { const Key &k = keys[(S + i) % 3]; out(i, k.n * 7 + k.d * 5 + k.w[i & 1]); out(10 + i, sine[(I + i) & 7]); } }
+=== constant members of a constant object
+struct In { int a; uint8_t b; }; struct Out { In x, y[2]; };
+void mode_t() { const Out o = {{S, 1}, {{2, uint8_t(I)}, {S + I, 4}}}; const In &r = o.y[1]; const In *p = o.y; out(0, r.a + r.b); out(1, p->b); out(2, (p + 1)->a); out(3, o.x.a - o.x.b); }
+=== table that is used after a loop changed the variables
+void mode_t() { int a = S; const int t[2] = {a, a + 1}; for (int i = 0; i < 5; i++) a += t[i & 1]; out(0, a); out(1, t[0]); out(2, t[1]); }
+=== one table for each step of a recursion that is written as a loop
+void mode_t() { int depth = 0, stack[4] = {S}, seen = 0; while (depth >= 0 && seen < 9) { const int v = stack[depth--]; const int next[2] = {v / 2, v / 3}; seen++; out(seen, v); for (int n : next) if (n > 20 && depth < 3) stack[++depth] = n; } }
+=== large table from a loop
+void mode_t() { uint8_t t[64]; for (int i = 0; i < 64; i++) t[i] = i * S; const uint8_t *p = t; const int k[3] = {p[3], p[I & 63], p[63]}; out(0, k[0]); out(1, k[1]); out(2, k[2]); }
+=== value of a constant array without elements
+void mode_t() { const uint8_t t[]{}; out(1, sizeof(t)); }

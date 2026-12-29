@@ -1,0 +1,45 @@
+diff --git a/wled00/FX.cpp b/wled00/FX.cpp
+index 814ae0f98..cd21e0f78 100644
+--- a/wled00/FX.cpp
++++ b/wled00/FX.cpp
+@@ -16,6 +16,11 @@
+ #include "fcn_declare.h"
+ #include "colors.h"
+ #include "prng.h"
++#ifdef WFX_PAD  // measuring builds only: moves all code behind this place, because times depend on its position in the flash cache
++#define WFX_TEXT2(x) #x
++#define WFX_TEXT(x) WFX_TEXT2(x)
++__attribute__((used, noinline)) void wfxPad() { asm volatile(".rept " WFX_TEXT(WFX_PAD) "\n nop.n\n .endr"); }
++#endif
+ 
+ #define FX_FALLBACK_STATIC { mode_static(); return; }
+ 
+@@ -11559,3 +11564,9 @@ constexpr wled::Effects::CoreTable wled::Effects::coreTable PROGMEM = createBuil
+ void WS2812FX::setupEffectData() {
+   // Built-in effects are defined at compile time in PROGMEM (Effects::coreTable).
+ }
++
++#ifdef WFX_PAD_END  // measuring builds only: moves FX_fcn.cpp and the rest relative to the effects
++#define WFX_TEXT2(x) #x
++#define WFX_TEXT(x) WFX_TEXT2(x)
++__attribute__((used, noinline)) void wfxPadEnd() { asm volatile(".rept " WFX_TEXT(WFX_PAD_END) "\n nop.n\n .endr"); }
++#endif
+diff --git a/wled00/fcn_declare.h b/wled00/fcn_declare.h
+index 7091811d2..c0386a705 100644
+--- a/wled00/fcn_declare.h
++++ b/wled00/fcn_declare.h
+@@ -487,8 +487,14 @@ void userLoop();
+ #define HW_RND_REGISTER RANDOM_REG32
+ #else // ESP32 family
+ #include "soc/wdev_reg.h"
++#ifdef WFX_BENCH  // measurement builds only: repeatable random numbers
++extern uint32_t wfxRndState;
++inline uint32_t wfxRandom() { if (!wfxRndState) return REG_READ(WDEV_RND_REG); uint32_t v = wfxRndState; v ^= v << 13; v ^= v >> 17; v ^= v << 5; return wfxRndState = v; }
++#define HW_RND_REGISTER wfxRandom()
++#else
+ #define HW_RND_REGISTER REG_READ(WDEV_RND_REG)
+ #endif
++#endif
+ #define inoise8 perlin8   // fastled legacy alias
+ #define inoise16 perlin16 // fastled legacy alias
+ #define hex2int(a) (((a)>='0' && (a)<='9') ? (a)-'0' : ((a)>='A' && (a)<='F') ? (a)-'A'+10 : ((a)>='a' && (a)<='f') ? (a)-'a'+10 : 0)

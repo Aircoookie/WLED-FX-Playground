@@ -1,0 +1,48 @@
+=== explicit constructors
+struct A1 { int a; explicit A1(int x) : a(x) {} }; struct B1 { int a; B1(int x) : a(x + 100) {} }; int f(A1 x) { return x.a; } int f(B1 x) { return x.a; } void mode_t() { out(0, f(5)); }
+=== explicit constructor with one candidate
+struct A1 { int a; explicit A1(int x) : a(x) {} }; int f(A1 x) { return x.a; } void mode_t() { out(0, f(5)); }
+=== namespaces
+namespace a { int x = 1; int f() { return x; } namespace b { int x = 2; int f() { return x + a::x * 10; } } } int x = 3; namespace { int hid = 7; } void mode_t() { out(0, a::x); out(1, a::f()); out(2, a::b::f()); out(3, x); out(4, hid); }
+=== using namespace in a function
+namespace a { int k1 = 1; namespace b { int k2 = 2; } } void mode_t() { using namespace a; out(5, b::k2); out(6, k1); }
+=== using declaration in a function
+namespace a { int f() { return 4; } } void mode_t() { using a::f; out(6, f()); }
+=== using declaration in a function, variable
+namespace a { int k = 4; } void mode_t() { using a::k; out(6, k); }
+=== using declaration in a file
+namespace a { int f() { return 4; } int k = 5; } using a::f; using a::k; void mode_t() { out(6, f() + k); }
+=== namespace alias in a function
+namespace a { namespace b { int k = 2; } } void mode_t() { namespace c = a::b; out(7, c::k); }
+=== namespace alias in a file
+namespace a { namespace b { int k = 2; } } namespace c = a::b; void mode_t() { out(7, c::k); }
+=== local array size with ?:
+void mode_t() { uint8_t t[3 > 2 ? 7 : 2]; out(2, sizeof(t)); }
+=== local array size with a macro MAX
+#define LA 300
+#define LB 200
+#define BIG(a, b) ((a) > (b) ? (a) : (b))
+void mode_t() { uint8_t t[BIG(LA, LB)]; for (int i = 0; i < 300; i++) t[i] = i; out(2, sizeof(t)); out(3, t[299]); }
+=== global array size with a macro MAX
+#define LA 300
+#define LB 200
+#define BIG(a, b) ((a) > (b) ? (a) : (b))
+static uint8_t t[BIG(LA, LB)]; void mode_t() { for (int i = 0; i < 300; i++) t[i] = i; out(2, sizeof(t)); out(3, t[299]); }
+=== array sizes from other expressions
+constexpr int N = 4; constexpr int sq2(int x) { return x * x; } void mode_t() { uint8_t a[N * N], b[sq2(N)], c[N && 1 ? 3 : 5], d[(N > 2) + 1], e[N - 1 ? 2 : 1], f[-N + 9], g[~N & 7], h[N << 2], i[sizeof(a) / 2], j[(int)(N * 1.5f)], k[!N + 2]; out(0, sizeof(a)); out(1, sizeof(b)); out(2, sizeof(c)); out(3, sizeof(d)); out(4, sizeof(e)); out(5, sizeof(f)); out(6, sizeof(g)); out(7, sizeof(h)); out(8, sizeof(i)); out(9, sizeof(j)); out(10, sizeof(k)); }
+=== array size with a comparison
+constexpr int N = 4; void mode_t() { uint8_t c[N > 2 ? 3 : 5]; out(2, sizeof(c)); }
+=== array size with a constexpr max
+template<typename T> constexpr T cmax(T a, T b) { return a > b ? a : b; } void mode_t() { uint8_t c[cmax(3, 5)]; out(2, sizeof(c)); }
+=== const variable as size
+void mode_t() { const int n = 5; const int m = n > 3 ? 2 : 1; uint8_t c[n], d[m]; out(1, sizeof(c)); out(2, sizeof(d)); }
+=== const variable as size from an argument
+int f(const int n) { uint8_t c[n]; for (int i = 0; i < n; i++) c[i] = i; return c[n - 1]; } void mode_t() { out(1, f(5)); out(1, f(200)); }
+=== size of a member array with ?:
+struct P { uint8_t a[sizeof(int) > 2 ? 6 : 3]; }; void mode_t() { out(0, sizeof(P)); }
+=== user operator !
+struct V { int x; bool operator!() const { return x == 0; } }; void mode_t() { V a = {5}; out(2, !a); if (!a) out(3, 1); }
+=== operators of all kinds
+struct V { int x; V operator-() const { return {-x}; } V operator~() const { return {~x}; } V& operator++() { x += 10; return *this; } V operator++(int) { V o = *this; x += 100; return o; } int operator()(int a, int b) const { return x + a * b; } int& operator[](int i) { return x; } V operator<<(int n) const { return {x << n}; } bool operator<(const V& o) const { return x > o.x; } V& operator+=(int n) { x += n; return *this; } V& operator-=(const V& o) { x -= o.x; return *this; } bool operator==(int n) const { return x == n; } int operator*() const { return x * 7; } }; void mode_t() { V a = {5}, b = {3}; out(0, (-a).x); out(1, (~a).x); out(3, (++a).x); out(4, (a++).x); out(5, a.x); out(6, a(2, 3)); a[0] = 4; a[1]++; out(7, a.x); out(8, (a << 3).x); out(9, a < b); out(10, b < a); (a += 5) -= b; out(11, a.x); out(12, a == 7); out(13, *a); }
+=== scope of a for variable
+void mode_t() { int i = 9; for (int i = 0; i < 2; i++) { out(0, i); } out(1, i); for (i = 0; i < 3; i++); out(2, i); { int i = 1; { int i = 2; out(3, i); } out(4, i); } }

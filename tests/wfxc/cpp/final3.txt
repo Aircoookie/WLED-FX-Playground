@@ -1,0 +1,67 @@
+=== 22 defaults of overloads that are defined outside
+struct P { int f(int a, int b = 5); int f(float a, float b = 7.0f); }; int P::f(float a, float b) { return 100 + b; } int P::f(int a, int b) { return b; } void mode_t() { P p; out(0, p.f(2)); out(1, p.f(1.5f)); }
+=== 22b const and non-const defined outside
+struct P { int a[2]; int& at(int i); int at(int i) const; }; int& P::at(int i) { return a[i]; } int P::at(int i) const { return a[i] + 10; } void mode_t() { P p = {{1, 2}}; p.at(1) = 5; const P& q = p; out(0, p.at(1)); out(1, q.at(1)); }
+=== 32a reference member
+struct Q { int& r; Q(int& x) : r(x) {} }; void mode_t() { int a = 3; Q q(a); q.r = 5; out(0, a); }
+=== 32b reference member, aggregate
+struct Q { int& r; int b; }; void mode_t() { int a = 3; Q q{a, 2}; q.r += q.b; out(0, a); }
+=== 32c defaulted comparison
+struct Q { int a, b; bool operator==(const Q& o) const = default; }; void mode_t() { Q x{1, 2}, y{1, 2}; out(0, x == y); }
+=== 32d Duff's device
+void mode_t() { int n = 5, s = 0; switch (n & 3) { case 0: do { s += 1; case 3: s += 10; case 2: s += 100; case 1: s += 1000; } while ((n -= 4) > 0); } out(0, s); }
+=== 32e lambda with a result type and no return at the end
+void mode_t() { auto f = [](int x) -> int { if (x > 0) return 1; else return 2; }; out(0, f(3)); auto g = [](int x) -> int { while (true) { if (x++ > 5) return x; } }; out(1, g(3)); }
+=== 32f template function with a lambda by value
+template<class F> int twice(F f, int x) { return f(f(x)); } void mode_t() { out(0, twice([](int v) { return v * 3; }, 2)); }
+=== 32g bit field of 40 bits
+struct P { uint64_t a : 40; uint64_t b : 24; }; void mode_t() { P p; p.a = 0x1234567890ULL; p.b = 7; out(0, uint32_t(p.a >> 8)); out(1, p.b); }
+=== 32h using namespace in a function
+namespace a { int k = 5; } void mode_t() { using namespace a; out(0, k); }
+=== 32i declaration in a function
+void mode_t() { extern int zz(int); struct V { int x; V& operator+=(int k) { x += k; return *this; } }; V v{1}; v += 2; out(0, v.x); }
+=== 33a switch over enum class
+enum class Mo { A, B = 5 }; void mode_t() { Mo m = S > 5 ? Mo::B : Mo::A; switch (m) { case Mo::A: out(0, 1); break; case Mo::B: out(0, 2); break; } }
+=== 33b array of structs with default member values
+struct P { int x = 3; int y = 4; }; void mode_t() { P a[2] = {{1, 2}, {}}; out(0, a[0].y); out(1, a[1].y); }
+=== 33c array of structs with default member values, partly
+struct P { int x = 3; int y = 4; }; static P g[3] = {{1}, {2, 2}}; void mode_t() { out(0, g[0].y); out(1, g[2].x); }
+=== 33d local struct with a method
+void mode_t() { struct L { int a; int twice() const { return a * 2; } }; L l{4}; out(0, l.twice()); }
+=== 33e template specialisation
+template<class T> int id(T) { return 1; } template<> int id<float>(float) { return 2; } void mode_t() { out(0, id(1.0f)); out(1, id(1)); }
+=== 33f mutable member
+struct P { mutable int n = 0; int hit() const { return ++n; } }; void mode_t() { P p; out(0, p.hit()); out(1, p.hit()); }
+=== 33g friend function
+struct P { int a; friend P operator+(P x, P y) { return P{x.a + y.a}; } }; void mode_t() { P p{1}, q{2}; out(0, (p + q).a); }
+=== 33h operator->
+struct T { int v; }; struct Ptr { T* p; T* operator->() const { return p; } T& operator*() const { return *p; } }; void mode_t() { T t{7}; Ptr p{&t}; out(0, p->v); out(1, (*p).v); }
+=== 33i ptrdiff_t
+void mode_t() { int a[4]; ptrdiff_t d = &a[3] - &a[1]; out(0, d); }
+=== 33j comma with variadic macro
+#define CALL(f, ...) f(1, ##__VA_ARGS__)
+int f(int a, int b = 2) { return a * 10 + b; } void mode_t() { out(0, CALL(f)); out(1, CALL(f, 7)); }
+=== 33k unnamed parameter without a type name
+int f(unsigned) { return 3; } int g(int, float) { return 4; } void mode_t() { out(0, f(1)); out(1, g(1, 2)); }
+=== 33l decltype at the start of a statement
+void mode_t() { uint8_t a = 250; decltype(a) b = a + 10; out(0, b); }
+=== 33m extern declaration
+extern int late; int late = 7; void mode_t() { out(0, late); }
+=== 33n namespace alias
+namespace abc { int k = 5; } namespace x = abc; void mode_t() { out(0, x::k); }
+=== 33o cast of a pointer content in a condition
+void mode_t() { int16_t v = -3; int16_t* p = &v; if (int(*p) * 2 < 0) out(0, 1); if ((uint8_t(*p) * 2) > 5) out(1, uint8_t(*p) * 2); }
+=== 33p generic lambda and trailing result type
+auto f(int a) -> int { return a + 1; } void mode_t() { auto g = [](auto a, auto b) { return a + b; }; out(0, f(1)); outf(1, g(1, 2.5f)); }
+=== 33q static_assert, constexpr if, structured binding
+struct P { int a, b; }; template<int N> int f() { if constexpr (N > 3) return 1; else return 2; } void mode_t() { static_assert(sizeof(int) == 4, "size"); out(0, f<5>()); out(1, f<2>()); auto [x, y] = P{3, 4}; out(2, x * y); }
+=== 33r if with initialiser and init in switch
+void mode_t() { if (int x = S; x > 5) out(0, x); switch (int y = I; y) { case 130: out(1, y); } }
+=== 33s array initialised by a function call per element, std::array
+struct P { int a; P() : a(3) {} explicit P(int x) : a(x) {} }; void mode_t() { P p[3] = {P(1), P(2)}; out(0, p[0].a + p[1].a * 10 + p[2].a * 100); }
+=== 33t inline variables and constexpr static member
+struct K { static constexpr int N = 4; static constexpr uint8_t T[3] = {7, 8, 9}; static inline int count = 6; }; inline constexpr int Z = 11; void mode_t() { K::count++; out(0, K::N + K::T[1] + K::count + Z); }
+=== 33u using alias and typedef of arrays, function types
+using Row = uint8_t[4]; typedef int (*Fn)(int); void mode_t() { Row r = {1, 2, 3, 4}; Row m[2] = {{1}, {2}}; out(0, sizeof(m)); out(1, r[2] + m[1][0]); }
+=== 33v range for over an array of structs by value and by reference
+struct P { int a; }; void mode_t() { P p[3] = {{1}, {2}, {3}}; for (auto& q : p) q.a *= 2; int s = 0; for (const auto q : p) s = s * 10 + q.a; out(0, s); }

@@ -1,0 +1,95 @@
+=== static in template instantiations
+template<int N> int cnt() { static int n = N; return ++n; } void mode_t() { out(0, cnt<1>()); out(1, cnt<10>()); out(2, cnt<1>()); out(3, cnt<10>()); }
+=== static in type template instantiations
+template<class T> int cnt(T x) { static T n = 5; n += x; return n; } void mode_t() { out(0, cnt(uint8_t(250))); out(1, cnt(int(1000))); out(2, cnt(uint8_t(4))); out(3, cnt(int(1))); }
+=== static in a method is shared by all objects
+struct P { int k; int m() { static int n = 3; n += k; return n; } }; void mode_t() { P a{1}, b{10}; out(0, a.m()); out(1, b.m()); out(2, a.m()); }
+=== static array in function, changed
+int f(int i) { static uint8_t t[4] = {1, 2, 3, 250}; t[i] += 5; return t[i]; } void mode_t() { out(0, f(3)); out(1, f(3)); out(2, f(0)); out(3, f(0)); }
+=== range for over arrays, by value, reference, const auto&, in a struct, two dimensions
+struct Q { int16_t t[3]; }; void mode_t() { uint8_t a[4] = {250, 251, 252, 253}; for (auto x : a) x += 9; for (auto& x : a) x += 9; int s = 0; for (const auto& x : a) s = s * 7 + x; out(0, s); Q q = {{-1, 2, -3}}; for (int x : q.t) s += x * 100; out(1, s); int m[2][3] = {{1, 2, 3}, {4, 5, 6}}; for (auto& row : m) for (int& x : row) x *= 2; out(2, m[1][2] + m[0][0]); }
+=== range for over a list
+void mode_t() { int s = 0; for (int x : {3, 1, 4, 1, 5}) s = s * 10 + x; out(0, s); for (uint8_t x : {1, 2}) s += x; out(1, s); }
+=== range for over a struct with begin and end
+struct R { int t[5]; int n; int* begin() { return t; } int* end() { return t + n; } }; void mode_t() { R r = {{5, 6, 7, 8, 9}, 3}; int s = 0; for (int& x : r) { s = s * 10 + x; x = 1; } out(0, s); out(1, r.t[0] + r.t[4]); }
+=== class template with constant and methods
+template<class T, int N> struct Buf { T t[N]; static constexpr int size = N; T& operator[](int i) { return t[i % N]; } int sum() const { int s = 0; for (int i = 0; i < N; i++) s += t[i]; return s; } }; void mode_t() { Buf<uint8_t, 4> b = {}; Buf<int, 3> c = {}; b[5] = 300; c[5] = 300; out(0, b.sum()); out(1, c.sum()); out(2, sizeof(b)); out(3, sizeof(c)); out(4, Buf<int, 7>::size); }
+=== alias, alias template, typedef of arrays
+using Row = uint8_t[4]; typedef int Tri[3]; template<class T> using Pair = T[2]; void mode_t() { Row r = {1, 2, 3, 4}; Tri t = {1, 2, 3}; Pair<int16_t> p = {-1, 300}; Row m[2] = {{1, 2, 3, 4}, {5, 6, 7, 8}}; out(0, sizeof(r) + sizeof(t) * 100 + sizeof(p) * 10000 + sizeof(m) * 1000000); out(1, m[1][2] + p[1]); }
+=== template with array reference
+template<class T, size_t N> int total(const T (&a)[N]) { int s = 0; for (size_t i = 0; i < N; i++) s += a[i]; return s * int(N); } void mode_t() { uint8_t a[3] = {200, 100, 50}; int b[5] = {1, -2, 3, -4, 5}; out(0, total(a)); out(1, total(b)); }
+=== if constexpr and sizeof of a type parameter
+template<class T> int f(T x) { if constexpr (sizeof(T) == 1) return x + 1000; else if constexpr (sizeof(T) == 2) return x + 2000; else return x; } void mode_t() { out(0, f(uint8_t(5))); out(1, f(int16_t(-5))); out(2, f(7)); }
+=== if and switch with initialiser
+void mode_t() { if (int x = S / 2; x > 10) out(0, x); else out(0, -x); switch (int k = S & 3; k) { case 0: out(1, k + 5); break; default: out(1, k); } if (int y = S - 128) out(2, y); else out(2, y + 9); }
+=== sizeof does not run its argument
+int g = 1; int inc() { return ++g; } void mode_t() { int i = 3; out(0, sizeof(i++) + sizeof(inc())); out(1, i + g); uint8_t t[7]; out(2, sizeof t / sizeof *t); out(3, sizeof(uint8_t) + sizeof('a') + sizeof(1.0f) + sizeof(1LL) + sizeof(true) + sizeof(t + 0)); uint8_t a = 1, b = 2; out(4, sizeof(a + b)); out(5, sizeof(S > 3 ? a : b)); out(6, sizeof(+a)); out(7, sizeof(a += b)); }
+=== characters are unsigned
+void mode_t() { char c = 200; out(0, c); out(1, c > 127); out(2, '\xFF'); out(3, '\377' + 1); char d = -1; out(4, d); out(5, d == -1); signed char e = 200; out(6, e); const char* s = "\xF0z"; out(7, s[0]); out(8, s[1] - 'a'); out(9, "abc"[1]); c += 100; out(10, c); }
+=== text arrays
+void mode_t() { char s[] = "hello"; s[0] -= 32; int h = 0; for (const char* p = s; *p; p++) h = h * 31 + *p; out(0, h); out(1, sizeof(s)); char t[8] = "ab"; out(2, t[1] + t[2] + t[7]); const char* w[] = {"red", "green", "blue"}; out(3, w[2][1] + sizeof(w)); out(4, *(w[1] + 3)); out(5, sizeof("ab\0cd")); out(6, "ab" "cd"[2]); }
+=== types of whole numbers
+void mode_t() { int m = -1; out(0, m < 2147483648); out(1, m < 0x80000000); out(2, m > 4294967295); out(3, sizeof(2147483648)); out(4, sizeof(0xFFFFFFFF)); out(5, sizeof(4294967295)); out(6, -2147483648 < 0); out(7, m < 5u); out(8, 1'000'000 + 0b1011 + 017 + 0xAbL); out(9, (m & 0xFFFFFFFFFF) >> 36); out(10, 10u - 11 > 0); out(11, 3000000000 / 2); out(12, (0x7FFFFFFF + 0u) * 2); }
+=== choice with mixed types
+void mode_t() { int m = -1; unsigned u = 1; uint8_t a = 200; int8_t b = -56; outf(0, S > 5 ? 1 : 2.5f); out(1, (S > 5 ? m : u) > 5); out(2, (S > 5 ? b : a)); out(3, (S > 500 ? b : a) == uint8_t(b)); out(4, (S > 5 ? a : b) + (S < 5 ? a : b)); int* p = S > 500 ? &m : nullptr; out(5, p == nullptr); out(6, (S > 5 ? -1 : 1LL) < 0); out(7, int((S > 5 ? 'a' : 1000))); }
+=== narrow parameters and results
+uint8_t f8(int x) { return x; } int8_t fs(int x) { return x; } bool fb(int x) { return x; } int16_t f16(uint8_t a, int8_t b) { return a * b * 3; } uint16_t fu(float x) { return x; } void mode_t() { out(0, f8(300)); out(1, fs(200)); out(2, fb(256)); out(3, f16(300, 200)); out(4, fu(70000.7f)); out(5, f8(S * 5) + 1); out(6, fb(S) + fb(0)); out(7, fs(S)); }
+=== values of assignments
+void mode_t() { uint8_t a; int8_t b; bool c; uint16_t d = 65535; int x = (a = 300); out(0, x); out(1, (b = 200) + 1); out(2, (c = 5) + 1); out(3, (a += 250) > 255); out(4, (d++) + d); out(5, ++d); float f; int i = (f = 7.9f); out(6, i); int k = (i = 7.9f); out(7, k); a = b = d = 0x1FF; out(8, a + b * 1000 + d); out(9, (a <<= 1)); out(10, (a -= 255)); out(11, -a); out(12, ~a); out(13, !a); }
+=== values of assignments to bit fields
+struct F { unsigned a : 3; int b : 4; bool c : 1; }; void mode_t() { F f = {}; out(0, (f.a = 13)); out(1, (f.b = 9)); out(2, (f.c = 4)); out(3, f.a++); out(4, ++f.a); f.a = 7; out(5, ++f.a); out(6, (f.a += 10)); out(7, (f.b *= 3)); out(8, f.b--); out(9, f.b); }
+=== mixed compound assignments
+void mode_t() { uint8_t a = 200; a *= 1.5f; out(0, a); a = 200; a += 0.7f; out(1, a); int i = -7; i *= 0.5f; out(2, i); i = -7; i /= 2u; out(3, i); i = -7; i %= 4; out(4, i); uint16_t w = 40000; w *= 2; out(5, w); w = 40000; w = w * w >> 16; out(6, w); int16_t s = -300; s >>= 2; out(7, s); s <<= 9; out(8, s); uint32_t u = 5; u -= 7.5f; out(9, int(u)); u = 3; u *= -1; out(10, u); float f = 10; f -= 3u; f /= 2; f += a; outf(11, f); f += true; outf(12, f); int8_t c = 100; c += 100; out(13, c); c -= 200; out(14, c); u = 4000000000u; u += 0.0f; out(15, u); }
+=== macros with texts, pasting and variable arguments
+#define STR(x) #x
+#define XSTR(x) STR(x)
+#define CAT(a, b) a##b
+#define XCAT(a, b) CAT(a, b)
+#define NUM 42
+#define SUM(a, ...) a + sum2(__VA_ARGS__)
+#define TWICE(x) x * 2
+#define NOARG() 7
+#define SEL(_1, _2, _3, NAME, ...) NAME
+#define F1(a) (a)
+#define F2(a, b) ((a) * (b))
+#define F3(a, b, c) ((a) * (b) + (c))
+#define FF(...) SEL(__VA_ARGS__, F3, F2, F1)(__VA_ARGS__)
+int sum2(int a, int b) { return a * 10 + b; } void mode_t() { int CAT(va, l1) = 5; int XCAT(k, NUM) = 6; out(0, val1 + k42); out(1, sizeof(STR(NUM))); out(2, XSTR(NUM)[0]); out(3, sizeof(STR(a  +  "b\n"))); out(4, SUM(1, 2, 3)); out(5, TWICE(1 + 2)); out(6, NOARG() + NOARG ()); out(7, FF(4) + FF(4, 5) + FF(4, 5, 6)); }
+=== macros that contain themselves and redefinition
+#define foo foo + 1
+#define A B
+#define B A
+#define LIM 5
+int B = 3; void mode_t() { int foo2 = 5, k = LIM; int f = 10;
+#undef LIM
+#define LIM 9
+#define f f * 2
+out(0, f + 1); out(1, k + LIM + A + foo2);
+#undef f
+out(2, f); }
+=== parameters with the name of a member
+struct P { int x, y; P(int x, int y) : x(x), y(y) {} void set(int x) { this->x = x; y += x; } int get(int y) { return x * 100 + y + this->y; } }; void mode_t() { P p(1, 2); p.set(7); out(0, p.get(50)); out(1, p.y); }
+=== enum class with conversions and enums in structs
+enum class M : uint8_t { Off, On = 5, Last }; struct D { enum Mode { A = 3, B, C = 300 }; Mode m; M k; }; void mode_t() { D d = {D::B, M::Last}; out(0, d.m + static_cast<int>(d.k) * 10); d.m = D::C; out(1, d.m); d.k = static_cast<M>(261); out(2, d.k == M::On); out(3, sizeof(M) + sizeof(d)); out(4, uint8_t(M::Last) + (d.k != M::Off)); }
+=== nested loops with continue and break in switch
+void mode_t() { int s = 0; for (int i = 0; i < 6; i++) { switch (i) { case 1: continue; case 4: break; default: s += i; } for (int k = 0;; k++) { if (k == i) break; if (k & 1) continue; s += k * 10; } s *= 2; } out(0, s); int w = 5; do { w--; if (w == 3) continue; s += w; } while (w > 0); out(1, s); while (true) { if (++w > 7) break; } out(2, w); }
+=== references to elements and members, swapped
+void sw(uint8_t& a, uint8_t& b) { uint8_t t = a; a = b; b = t; } struct P { uint8_t c[3]; }; void mode_t() { uint8_t t[4] = {1, 2, 3, 4}; int i = 1; uint8_t& r = t[i]; i = 3; r = 9; sw(t[0], t[i]); out(0, t[0] | t[1] << 8 | t[2] << 16 | t[3] << 24); P p = {{5, 6, 7}}; sw(p.c[0], p.c[2]); out(1, p.c[0] | p.c[1] << 8 | p.c[2] << 16); sw(t[2], t[2]); out(2, t[2]); const int& q = i; i = 8; out(3, q); const int& tmp = i + 1; i = 20; out(4, tmp); const uint8_t& conv = i; i = 30; out(5, conv); }
+=== pointers to pointers, pointer in struct, linked list
+struct N { int v; N* next; }; void mode_t() { N a = {1, nullptr}, b = {2, &a}, c = {3, &b}; int s = 0; for (N* p = &c; p; p = p->next) s = s * 10 + p->v; out(0, s); N** pp = &c.next; *pp = &a; s = 0; for (N* p = &c; p; p = p->next) s = s * 10 + p->v; out(1, s); (*pp)->v = 7; out(2, a.v); out(3, c.next->next == nullptr); out(4, (&c)->next->v); }
+=== operators on a struct with chains
+struct V { float x, y; V operator+(const V& o) const { return {x + o.x, y + o.y}; } V operator*(float k) const { return {x * k, y * k}; } V& operator+=(const V& o) { x += o.x; y += o.y; return *this; } V operator-() const { return {-x, -y}; } bool operator==(const V& o) const { return x == o.x && y == o.y; } float operator()(int i) const { return i ? y : x; } }; V operator*(float k, const V& v) { return v * k; } void mode_t() { V a = {1, 2}, b = {3, 4}; V c = a + b * 2.0f + -a; outf(0, c.x); outf(1, c.y); (a += b) += c; outf(2, a.x); outf(3, a(1)); out(4, a == b); V d = 0.5f * a; outf(5, d(0)); out(6, d == V{d.x, d.y}); a += a; outf(7, a.y); }
+=== increment operators of a struct
+struct I { int v; I& operator++() { v += 2; return *this; } I operator++(int) { I o = *this; v += 3; return o; } operator int() const { return v; } }; void mode_t() { I i{1}; out(0, ++i); out(1, i++); out(2, i); out(3, int(i++) + i); out(4, (++i).v); }
+=== default arguments that use globals and functions
+int g = 4; int h(int k = 3) { return k * g; } int f(int a, int b = g + 1, int c = h()) { return a * 100 + b * 10 + c; } void mode_t() { out(0, f(1)); g = 2; out(1, f(1)); out(2, f(1, 2)); out(3, f(1, 2, 3)); }
+=== shadowing in nested blocks
+int x = 1; int f(int x) { { int x = 5; x++; } return x; } void mode_t() { out(0, x); int x = 2; { int x = 3; out(1, x); { float x = 4.5f; outf(2, x); } out(3, x); } out(4, x); for (int x = 7; x < 8; x++) out(5, x); out(6, x); out(7, f(9)); if (int x = 6) out(8, x); out(9, x); }
+=== unsigned wrap and comparisons in loops
+void mode_t() { int s = 0; for (uint8_t i = 5; i < 6; i--) s++; out(0, s); for (unsigned i = 3; i < 4; i--) s += 10; out(1, s); for (int8_t i = 120; i > 0; i++) s += 100; out(2, s); uint16_t w = 0; w--; out(3, w); size_t z = 3; int n = -1; out(4, n < z); out(5, z - 5 > 100); for (int i = 10; i-- > 0;) s ^= i << i; out(6, s); }
+=== early returns and dead code
+int f(int x) { if (x > 5) { if (x > 100) return 1; else return 2; } else if (x == 3) return 3; for (;;) { if (x++ > 4) return x; } } int g(int x) { return x; x++; return 5; } void mode_t() { out(0, f(S)); out(1, f(6)); out(2, f(3)); out(3, f(0)); out(4, g(8)); }
+=== memcpy, memset, memmove, memcmp of structs
+struct P { uint8_t a; uint16_t b; uint32_t c; }; void mode_t() { P p = {1, 2, 3}, q; memcpy(&q, &p, sizeof(P)); q.b++; out(0, q.a + q.b * 10 + q.c * 100); memset(&q, 0xFF, sizeof q); out(1, q.c); out(2, q.b); uint8_t t[8] = {1, 2, 3, 4, 5, 6, 7, 8}; memmove(t + 2, t, 5); out(3, t[2] | t[3] << 8 | t[6] << 16 | t[7] << 24); uint32_t w; memcpy(&w, t + 1, 4); out(4, w); float f = 1.5f; memcpy(&w, &f, 4); out(5, w); }
+=== 64 bit
+void mode_t() { uint64_t a = 1ULL << (S & 63); int64_t b = -5; a |= 0xF0F0F0F0F0ULL * S; out(0, a); out(1, a >> 32); b *= 1000000007LL; out(2, b >> 32); out(3, b / 1000); out(4, b % 1000); out(5, (a ^ b) >> 20); out(6, a > (uint64_t)b); out(7, __builtin_popcountll(a)); double d = 3; int64_t k = 5.9f; out(8, k); outf(9, (float)a); outf(10, (float)b); uint32_t u = 0xFFFFFFFF; uint64_t m = u * u, n = (uint64_t)u * u; out(11, m); out(12, n >> 32); out(13, -1 < 1ULL); }

@@ -1,0 +1,46 @@
+=== overload resolution by rank
+int f(int) { return 1; } int f(uint32_t) { return 2; } int f(float) { return 3; } int f(uint8_t) { return 4; } int f(bool) { return 5; } int f(int64_t) { return 6; } int f(const char*) { return 7; } int f(uint64_t) { return 8; } void mode_t() { uint8_t a = 1; uint16_t b = 1; int8_t c = 1; char d = 1; out(0, f(a)); out(1, f(b)); out(2, f(c)); out(3, f(1u)); out(4, f(1.5f)); out(5, f(true)); out(6, f(1LL)); out(7, f("x")); out(8, f(a + 1)); out(9, f(1ULL)); out(10, f(a > 1)); out(11, f('a')); }
+=== overload seen later
+int f(float x) { return 1; } int g() { return f(3); } int f(int x) { return 2; } void mode_t() { out(0, g()); out(1, f(3)); }
+=== overload with default arguments
+int f(int a, int b = 5) { return a * 10 + b; } int f(int a, int b, int c) { return a + b + c; } void mode_t() { out(0, f(1)); out(1, f(1, 2)); out(2, f(1, 2, 3)); }
+=== default argument uses global and is evaluated every time
+static int n = 0; int nx() { return ++n; } int f(int a = nx(), int b = n * 2) { return a * 100 + b; } void mode_t() { out(0, f()); out(1, f()); out(2, f(1)); n = 50; out(3, f(1)); }
+=== default argument in the declaration
+int f(int a, int b = 3); void mode_t() { out(0, f(1)); } int f(int a, int b) { return a * 10 + b; }
+=== default argument name lookup
+static int k = 3; int f(int a = k) { return a; } void mode_t() { int k = 9; out(0, f()); { int k = 10; out(1, f()); } out(2, k); }
+=== default argument converts
+int f(uint8_t a = 300, float b = 2) { return a + (int)(b * 10); } void mode_t() { out(0, f()); }
+=== const and reference overloads
+int f(int& x) { return 1; } int f(const int& x) { return 2; } int f(int* p) { return 3; } int f(const int* p) { return 4; } void mode_t() { int a = 1; const int b = 2; out(0, f(a)); out(1, f(b)); out(2, f(5)); out(3, f(&a)); out(4, f(&b)); }
+=== struct argument overloads
+struct P { int a; P(int x) : a(x) {} }; struct Q { int b; }; int f(P p) { return p.a; } int f(Q q) { return q.b + 100; } int f(float x) { return 1000; } void mode_t() { out(0, f(P(1))); out(1, f(Q{2})); out(2, f(3)); }
+=== null pointer
+int f(int* p) { return p == nullptr; } int g(int x) { return 1; } int g(int* x) { return 2; } void mode_t() { out(0, f(nullptr)); out(1, f(0)); out(2, g(0)); out(3, g(nullptr)); out(4, f(NULL)); }
+=== shadowed names
+static int x = 1; int f(int x) { { int x = 5; x++; } return x; } struct P { int x; int g(int y) { int x = y; return x + this->x; } int h() { return x + ::x; } }; void mode_t() { int x = x = 3; out(0, x); out(1, ::x); out(2, f(9)); P p{7}; out(3, p.g(1)); out(4, p.h()); for (int x = 0; x < 2; x++) { int x = 100; out(5, x); } out(6, x); if (int x = 4) { int x = 6; out(7, x); } out(8, x); }
+=== shadowed by own name in initialiser
+void mode_t() { int x = 3; { int y = x; int x = y + 1; out(0, x); } out(1, x); { int x = sizeof(x); out(2, x); } }
+=== shadowed type and function
+int f() { return 1; } struct Q { int a; }; void mode_t() { int f = 5; out(0, f); { struct Q { uint8_t a; }; out(1, sizeof(Q)); } out(2, sizeof(Q)); int Q = 3; out(3, Q); struct Q z{4}; out(4, z.a); }
+=== local struct and enum
+void mode_t() { struct L { int a; int d() { return a * 2; } }; L l{4}; out(0, l.d()); enum { A_ = 5 }; out(1, A_); using T = uint8_t; T t = 300; out(2, t); typedef uint16_t H; H h = 70000; out(3, h); }
+=== namespaces
+namespace na { int v = 3; int f() { return v; } namespace nb { int f() { return v * 2; } } } using namespace na; void mode_t() { out(0, na::f()); out(1, na::nb::f()); out(2, v); }
+=== references to array elements
+void mode_t() { int t[4] = {1, 2, 3, 4}; int& r = t[2]; r += 10; int i = 1; int& q = t[i]; i = 3; q = 20; out(0, t[2]); out(1, t[1]); out(2, t[3]); uint8_t u[3] = {1, 2, 3}; uint8_t& w = u[1]; w = 300; w++; out(3, u[1]); const int& c = t[0]; t[0] = 50; out(4, c); int& s = r; s = 1; out(5, t[2]); int* p = &r; p[1] = 77; out(6, t[3]); }
+=== const reference to a temporary of another type
+void mode_t() { uint8_t a = 5; const int& r = a; a = 9; out(0, r); const float& f = a; outf(1, f); const uint8_t& s = a; a = 11; out(2, s); }
+=== const reference parameter of another type sees no change
+static uint8_t g = 5; int f(const int& x) { g = 9; return x; } int h(const uint8_t& x) { g = 7; return x; } void mode_t() { out(0, f(g)); out(1, h(g)); }
+=== reference to pointer and pointer to pointer
+void adv(const uint8_t*& p) { p += 2; } void adv2(const uint8_t** p) { (*p)++; } void mode_t() { static const uint8_t t[] = {1, 2, 3, 4, 5}; const uint8_t* p = t; adv(p); out(0, *p); adv2(&p); out(1, *p); out(2, p - t); }
+=== reference to struct member and array in struct
+struct P { int a; uint8_t t[4]; }; void mode_t() { P p{1, {1, 2, 3, 4}}; auto& t = p.t; t[2] = 9; uint8_t (&u)[4] = p.t; u[3] = 8; int& a = p.a; a = 7; out(0, p.t[2] * 100 + p.t[3] * 10 + p.a); P* q = &p; q->t[1]++; (*q).a--; out(1, p.t[1] + p.a); }
+=== function returning reference as lvalue
+static int t[3]; int& at(int i) { return t[i]; } void mode_t() { at(1) = 5; at(1) += 2; at(2) = at(1)++; ++at(0); out(0, t[0]); out(1, t[1]); out(2, t[2]); int& r = at(0); r = 40; out(3, t[0]); int c = at(0); c++; out(4, t[0]); }
+=== swap by pointers and references
+void s1(int* a, int* b) { int t = *a; *a = *b; *b = t; } void s2(uint8_t& a, uint8_t& b) { a ^= b; b ^= a; a ^= b; } void mode_t() { int x = 1, y = 2; s1(&x, &y); out(0, x * 10 + y); uint8_t a = 5, b = 6; s2(a, b); out(1, a * 10 + b); s2(a, a); out(2, a); }
+=== function pointers
+int a1(int x) { return x + 1; } int a2(int x) { return x * 2; } typedef int (*Fn)(int); void mode_t() { Fn f = a1; out(0, f(4)); static const Fn t[2] = {a1, a2}; out(1, t[1](4)); }

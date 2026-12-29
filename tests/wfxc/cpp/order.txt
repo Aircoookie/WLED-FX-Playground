@@ -1,0 +1,341 @@
+Order of the two sides of an assignment: a generated selection. GCC and C++17 differ in some of them, these are refused
+
+=== int t[n] = call
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; t[n] = f(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== int t[n] = minus
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; t[n] = -f(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== int t[n++] = comma
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; t[n++] = (n++, g()); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== int *p = element
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; *p = t[++n]; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== int *p = reads
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; *p = n + 20; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== int at(n) = cast
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; at(n) = (int)f(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== int at(nx()) = lambda
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; at(nx()) = lam(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== int h.v[n] = choice
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; h.v[n] = I > 5 ? f() : g(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== int h.v[n] = increment
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 50 + n; } int g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { int v[8]; int m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; h.v[n] = ++n; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); }
+=== float t[n] = sum
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 50 + n; } float g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { float v[8]; float m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; t[n] = f() + 1; for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); }
+=== float t[n++] = method
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 50 + n; } float g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { float v[8]; float m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; t[n++] = h.m(); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); }
+=== float *p = paren
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 50 + n; } float g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { float v[8]; float m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; *p = (f()); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); }
+=== float *p = other type
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 50 + n; } float g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { float v[8]; float m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; *p = k(); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); }
+=== float at(n) = reader
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 50 + n; } float g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { float v[8]; float m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; at(n) = g(); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); }
+=== float at(nx()) = plain element
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 50 + n; } float g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { float v[8]; float m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; at(nx()) = t[n]; for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); }
+=== float h.v[n] = call
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 50 + n; } float g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { float v[8]; float m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; h.v[n] = f(); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); }
+=== float h.v[n] = minus
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 50 + n; } float g() { return 70 + n; } static uint8_t k() { n++; return 60 + n; } struct H { float v[8]; float m() { n++; p++; return 90 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i; h.v[n] = -f(); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); }
+=== struct t[n] = comma
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } static P t[8]; static int n = 0; static P *p = t; static int nx() { return ++n; } static P &at(int i) { return t[i]; } P f() { n++; p++; return P{50 + n}; } P g() { return P{70 + n}; } static uint8_t k() { n++; return 60 + n; } struct H { P v[8]; P m() { n++; p++; return P{90 + n}; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i}; t[n] = (n++, g()); for (int i = 0; i < 6; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); }
+=== struct t[n++] = plain element
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } static P t[8]; static int n = 0; static P *p = t; static int nx() { return ++n; } static P &at(int i) { return t[i]; } P f() { n++; p++; return P{50 + n}; } P g() { return P{70 + n}; } static uint8_t k() { n++; return 60 + n; } struct H { P v[8]; P m() { n++; p++; return P{90 + n}; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i}; t[n++] = t[n]; for (int i = 0; i < 6; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); }
+=== struct *p = paren
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } static P t[8]; static int n = 0; static P *p = t; static int nx() { return ++n; } static P &at(int i) { return t[i]; } P f() { n++; p++; return P{50 + n}; } P g() { return P{70 + n}; } static uint8_t k() { n++; return 60 + n; } struct H { P v[8]; P m() { n++; p++; return P{90 + n}; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i}; *p = (f()); for (int i = 0; i < 6; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); }
+=== struct *p = operator
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } static P t[8]; static int n = 0; static P *p = t; static int nx() { return ++n; } static P &at(int i) { return t[i]; } P f() { n++; p++; return P{50 + n}; } P g() { return P{70 + n}; } static uint8_t k() { n++; return 60 + n; } struct H { P v[8]; P m() { n++; p++; return P{90 + n}; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i}; *p = g() + f(); for (int i = 0; i < 6; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); }
+=== struct at(n) = braces
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } static P t[8]; static int n = 0; static P *p = t; static int nx() { return ++n; } static P &at(int i) { return t[i]; } P f() { n++; p++; return P{50 + n}; } P g() { return P{70 + n}; } static uint8_t k() { n++; return 60 + n; } struct H { P v[8]; P m() { n++; p++; return P{90 + n}; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i}; at(n) = P{++n}; for (int i = 0; i < 6; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); }
+=== struct at(nx()) = lambda
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } static P t[8]; static int n = 0; static P *p = t; static int nx() { return ++n; } static P &at(int i) { return t[i]; } P f() { n++; p++; return P{50 + n}; } P g() { return P{70 + n}; } static uint8_t k() { n++; return 60 + n; } struct H { P v[8]; P m() { n++; p++; return P{90 + n}; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i}; at(nx()) = lam(); for (int i = 0; i < 6; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); }
+=== struct h.v[n] = element
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } static P t[8]; static int n = 0; static P *p = t; static int nx() { return ++n; } static P &at(int i) { return t[i]; } P f() { n++; p++; return P{50 + n}; } P g() { return P{70 + n}; } static uint8_t k() { n++; return 60 + n; } struct H { P v[8]; P m() { n++; p++; return P{90 + n}; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i}; h.v[n] = t[++n]; for (int i = 0; i < 6; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); }
+=== int t[n] += method
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 5 + n; } int g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { int v[8]; int m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; int x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; t[n] += h.m(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== int t[n++] += increment
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 5 + n; } int g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { int v[8]; int m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; int x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; t[n++] += ++n; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== int *p += x itself
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 5 + n; } int g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { int v[8]; int m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; int x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; *p += x; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== int at(n) -= increment
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 5 + n; } int g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { int v[8]; int m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; int x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; at(n) -= ++n; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== int h.v[n] += reader
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 5 + n; } int g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { int v[8]; int m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; int x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; h.v[n] += g(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== int x += reads sum
+static int t[8]; static int n = 0; static int *p = t; static int nx() { return ++n; } static int &at(int i) { return t[i]; } int f() { n++; p++; return 5 + n; } int g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { int v[8]; int m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; int x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; x += n + 2; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== float t[n] *= increment
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 5 + n; } float g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { float v[8]; float m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; float x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; t[n] *= ++n; for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); outf(31, x); }
+=== float *p += call
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 5 + n; } float g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { float v[8]; float m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; float x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; *p += f(); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); outf(31, x); }
+=== float at(n) += other type
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 5 + n; } float g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { float v[8]; float m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; float x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; at(n) += k(); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); outf(31, x); }
+=== float at(nx()) += assignment
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 5 + n; } float g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { float v[8]; float m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; float x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; at(nx()) += (x = 5); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); outf(31, x); }
+=== float h.v[n] -= call
+static float t[8]; static int n = 0; static float *p = t; static int nx() { return ++n; } static float &at(int i) { return t[i]; } float f() { n++; p++; return 5 + n; } float g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { float v[8]; float m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; float x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; h.v[n] -= f(); for (int i = 0; i < 6; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); outf(31, x); }
+=== u64 t[n] += lambda
+static uint64_t t[8]; static int n = 0; static uint64_t *p = t; static int nx() { return ++n; } static uint64_t &at(int i) { return t[i]; } uint64_t f() { n++; p++; return 5 + n; } uint64_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint64_t v[8]; uint64_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint64_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; t[n] += lam(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u64 t[n++] += reads
+static uint64_t t[8]; static int n = 0; static uint64_t *p = t; static int nx() { return ++n; } static uint64_t &at(int i) { return t[i]; } uint64_t f() { n++; p++; return 5 + n; } uint64_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint64_t v[8]; uint64_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint64_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; t[n++] += n; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u64 *p *= call
+static uint64_t t[8]; static int n = 0; static uint64_t *p = t; static int nx() { return ++n; } static uint64_t &at(int i) { return t[i]; } uint64_t f() { n++; p++; return 5 + n; } uint64_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint64_t v[8]; uint64_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint64_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; *p *= f(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u64 at(n) -= reads
+static uint64_t t[8]; static int n = 0; static uint64_t *p = t; static int nx() { return ++n; } static uint64_t &at(int i) { return t[i]; } uint64_t f() { n++; p++; return 5 + n; } uint64_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint64_t v[8]; uint64_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint64_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; at(n) -= n; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u64 h.v[n] += sum
+static uint64_t t[8]; static int n = 0; static uint64_t *p = t; static int nx() { return ++n; } static uint64_t &at(int i) { return t[i]; } uint64_t f() { n++; p++; return 5 + n; } uint64_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint64_t v[8]; uint64_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint64_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; h.v[n] += f() + 1; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u64 x += same element
+static uint64_t t[8]; static int n = 0; static uint64_t *p = t; static int nx() { return ++n; } static uint64_t &at(int i) { return t[i]; } uint64_t f() { n++; p++; return 5 + n; } uint64_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint64_t v[8]; uint64_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint64_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; x += t[n]; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u8 t[n] *= reads
+static uint8_t t[8]; static int n = 0; static uint8_t *p = t; static int nx() { return ++n; } static uint8_t &at(int i) { return t[i]; } uint8_t f() { n++; p++; return 5 + n; } uint8_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint8_t v[8]; uint8_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint8_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; t[n] *= n; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u8 *p += method
+static uint8_t t[8]; static int n = 0; static uint8_t *p = t; static int nx() { return ++n; } static uint8_t &at(int i) { return t[i]; } uint8_t f() { n++; p++; return 5 + n; } uint8_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint8_t v[8]; uint8_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint8_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; *p += h.m(); for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u8 at(n) += increment
+static uint8_t t[8]; static int n = 0; static uint8_t *p = t; static int nx() { return ++n; } static uint8_t &at(int i) { return t[i]; } uint8_t f() { n++; p++; return 5 + n; } uint8_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint8_t v[8]; uint8_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint8_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; at(n) += ++n; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u8 at(nx()) += x itself
+static uint8_t t[8]; static int n = 0; static uint8_t *p = t; static int nx() { return ++n; } static uint8_t &at(int i) { return t[i]; } uint8_t f() { n++; p++; return 5 + n; } uint8_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint8_t v[8]; uint8_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint8_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; at(nx()) += x; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== u8 h.v[n] -= increment
+static uint8_t t[8]; static int n = 0; static uint8_t *p = t; static int nx() { return ++n; } static uint8_t &at(int i) { return t[i]; } uint8_t f() { n++; p++; return 5 + n; } uint8_t g() { return 7 + n; } static uint8_t k() { n++; return 6 + n; } struct H { uint8_t v[8]; uint8_t m() { n++; p++; return 9 + n; } }; static H h;
+void mode_t() { auto lam = []() { return f(); }; uint8_t x = 3; n = 1; p = t + 1; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; h.v[n] -= ++n; for (int i = 0; i < 6; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, x); }
+=== int t[n] = pointer
+struct H { int v[8]; };
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> int & { return t[i]; }; auto f = [&]() -> int { n++; p++; return 50 + n; }; auto g = [&]() -> int { return 70 + n; }; t[n] = *p; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int t[n++] += choice
+struct H { int v[8]; };
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> int & { return t[i]; }; auto f = [&]() -> int { n++; p++; return 50 + n; }; auto g = [&]() -> int { return 70 + n; }; t[n++] += I > 5 ? f() : g(); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int *p += not
+struct H { int v[8]; };
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> int & { return t[i]; }; auto f = [&]() -> int { n++; p++; return 50 + n; }; auto g = [&]() -> int { return 70 + n; }; *p += !n; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int at(n) = nested
+struct H { int v[8]; };
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> int & { return t[i]; }; auto f = [&]() -> int { n++; p++; return 50 + n; }; auto g = [&]() -> int { return 70 + n; }; at(n) = t[3] = t[n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int at(nx()) += plain element
+struct H { int v[8]; };
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> int & { return t[i]; }; auto f = [&]() -> int { n++; p++; return 50 + n; }; auto g = [&]() -> int { return 70 + n; }; at(nx()) += t[n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int h.v[n] -= plain element
+struct H { int v[8]; };
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> int & { return t[i]; }; auto f = [&]() -> int { n++; p++; return 50 + n; }; auto g = [&]() -> int { return 70 + n; }; h.v[n] -= t[n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int p[n] = increment
+struct H { int v[8]; };
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> int & { return t[i]; }; auto f = [&]() -> int { n++; p++; return 50 + n; }; auto g = [&]() -> int { return 70 + n; }; p[n] = ++n; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int q->v[n] += pointer step
+struct H { int v[8]; };
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> int & { return t[i]; }; auto f = [&]() -> int { n++; p++; return 50 + n; }; auto g = [&]() -> int { return 70 + n; }; q->v[n] += *p++; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float t[n++] = call
+struct H { float v[8]; };
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> float & { return t[i]; }; auto f = [&]() -> float { n++; p++; return 50 + n; }; auto g = [&]() -> float { return 70 + n; }; t[n++] = f(); for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float *p = reads sum
+struct H { float v[8]; };
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> float & { return t[i]; }; auto f = [&]() -> float { n++; p++; return 50 + n; }; auto g = [&]() -> float { return 70 + n; }; *p = n + 20; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float *p++ += sum
+struct H { float v[8]; };
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> float & { return t[i]; }; auto f = [&]() -> float { n++; p++; return 50 + n; }; auto g = [&]() -> float { return 70 + n; }; *p++ += f() + 1; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float at(nx()) = element
+struct H { float v[8]; };
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> float & { return t[i]; }; auto f = [&]() -> float { n++; p++; return 50 + n; }; auto g = [&]() -> float { return 70 + n; }; at(nx()) = t[++n]; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float h.v[n] = not
+struct H { float v[8]; };
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> float & { return t[i]; }; auto f = [&]() -> float { n++; p++; return 50 + n; }; auto g = [&]() -> float { return 70 + n; }; h.v[n] = !n; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float h.v[++n] += reads
+struct H { float v[8]; };
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> float & { return t[i]; }; auto f = [&]() -> float { n++; p++; return 50 + n; }; auto g = [&]() -> float { return 70 + n; }; h.v[++n] += n; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float q->v[n] = other element
+struct H { float v[8]; };
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> float & { return t[i]; }; auto f = [&]() -> float { n++; p++; return 50 + n; }; auto g = [&]() -> float { return 70 + n; }; q->v[n] = h.v[n]; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== struct t[n++] = post element
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; };
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> P & { return t[i]; }; auto f = [&]() -> P { n++; p++; return P{50 + n}; }; auto g = [&]() -> P { return P{70 + n}; }; t[n++] = t[n++]; for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== struct at(n) = copy of choice
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; };
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> P & { return t[i]; }; auto f = [&]() -> P { n++; p++; return P{50 + n}; }; auto g = [&]() -> P { return P{70 + n}; }; at(n) = I > 5 ? t[n] : t[0]; for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== struct p[n] = call
+struct P { int a; }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; };
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> P & { return t[i]; }; auto f = [&]() -> P { n++; p++; return P{50 + n}; }; auto g = [&]() -> P { return P{70 + n}; }; p[n] = f(); for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== u64 t[n] += post element
+struct H { uint64_t v[8]; };
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint64_t & { return t[i]; }; auto f = [&]() -> uint64_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint64_t { return 70 + n; }; t[n] += t[n++]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 t[n++] -= call
+struct H { uint64_t v[8]; };
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint64_t & { return t[i]; }; auto f = [&]() -> uint64_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint64_t { return 70 + n; }; t[n++] -= f(); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 *p++ = sum
+struct H { uint64_t v[8]; };
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint64_t & { return t[i]; }; auto f = [&]() -> uint64_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint64_t { return 70 + n; }; *p++ = f() + 1; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 at(n) += pointer
+struct H { uint64_t v[8]; };
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint64_t & { return t[i]; }; auto f = [&]() -> uint64_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint64_t { return 70 + n; }; at(n) += *p; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 at(nx()) -= reads
+struct H { uint64_t v[8]; };
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint64_t & { return t[i]; }; auto f = [&]() -> uint64_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint64_t { return 70 + n; }; at(nx()) -= n; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 h.v[++n] = reads
+struct H { uint64_t v[8]; };
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint64_t & { return t[i]; }; auto f = [&]() -> uint64_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint64_t { return 70 + n; }; h.v[++n] = n; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 p[n] += copy of choice
+struct H { uint64_t v[8]; };
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint64_t & { return t[i]; }; auto f = [&]() -> uint64_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint64_t { return 70 + n; }; p[n] += I > 5 ? t[n] : t[0]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u8 t[n] = choice
+struct H { uint8_t v[8]; };
+void mode_t() { uint8_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint8_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint8_t & { return t[i]; }; auto f = [&]() -> uint8_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint8_t { return 70 + n; }; t[n] = I > 5 ? f() : g(); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u8 t[n++] = cast
+struct H { uint8_t v[8]; };
+void mode_t() { uint8_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint8_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint8_t & { return t[i]; }; auto f = [&]() -> uint8_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint8_t { return 70 + n; }; t[n++] = int8_t(n); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u8 *p += post
+struct H { uint8_t v[8]; };
+void mode_t() { uint8_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint8_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint8_t & { return t[i]; }; auto f = [&]() -> uint8_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint8_t { return 70 + n; }; *p += n++; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u8 at(n) = plain element
+struct H { uint8_t v[8]; };
+void mode_t() { uint8_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint8_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint8_t & { return t[i]; }; auto f = [&]() -> uint8_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint8_t { return 70 + n; }; at(n) = t[n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u8 at(nx()) += call
+struct H { uint8_t v[8]; };
+void mode_t() { uint8_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint8_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint8_t & { return t[i]; }; auto f = [&]() -> uint8_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint8_t { return 70 + n; }; at(nx()) += f(); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u8 h.v[n] += mixed
+struct H { uint8_t v[8]; };
+void mode_t() { uint8_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint8_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint8_t & { return t[i]; }; auto f = [&]() -> uint8_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint8_t { return 70 + n; }; h.v[n] += n + g(); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u8 p[n] = pointer step
+struct H { uint8_t v[8]; };
+void mode_t() { uint8_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint8_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint8_t & { return t[i]; }; auto f = [&]() -> uint8_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint8_t { return 70 + n; }; p[n] = *p++; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u8 q->v[n] += element
+struct H { uint8_t v[8]; };
+void mode_t() { uint8_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint8_t *p = t + 1; auto nx = [&]() { return ++n; }; auto at = [&](int i) -> uint8_t & { return t[i]; }; auto f = [&]() -> uint8_t { n++; p++; return 50 + n; }; auto g = [&]() -> uint8_t { return 70 + n; }; q->v[n] += t[++n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int t[n] = other element
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; t[n] = h.v[n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int t[n++] = post
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; t[n++] = n++; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int t[--n] += plain element
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; t[--n] += t[n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int *p += post
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; *p += n++; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int *++p = element
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; *++p = t[++n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int p[n] = function with value
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; p[n] = dbl(n); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int q->v[n++] = sum of calls
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; q->v[n++] = dbl(n) + 1; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int (n > 0 ? t[n++] : t[0]) += function with value
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; (n > 0 ? t[n++] : t[0]) += dbl(n); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== int *(p += 2) += sum of calls
+struct H { int v[8]; }; static int dbl(int i) { return i * 2; } static int inc(int &i) { i++; return i; }
+void mode_t() { int t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; int *p = t + 1; *(p += 2) += dbl(n) + 1; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float t[n] = pointer step
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; t[n] = *p++; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float t[n++] = reads sum
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; t[n++] = n + 20; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float t[--n] += pointer
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; t[--n] += *p; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float *p += reads sum
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; *p += n + 20; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float *++p = plain element
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; *++p = t[n]; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float p[n] = increment
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; p[n] = ++n; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float q->v[n++] += post element
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; q->v[n++] += t[n++]; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float (n > 0 ? t[n++] : t[0]) += increment
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; (n > 0 ? t[n++] : t[0]) += ++n; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== float *(p += 2) *= reads
+struct H { float v[8]; }; static float dbl(int i) { return i * 2; } static float inc(int &i) { i++; return i; }
+void mode_t() { float t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; float *p = t + 1; *(p += 2) *= n; for (int i = 0; i < 7; i++) { outf(i, t[i]); outf(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== struct t[n] = copy of choice
+struct P { int a; P neg() const { return P{-a}; } P &operator+=(const P &o) { a += o.a; return *this; } }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; }; static P dbl(int i) { return P{i * 2}; } static P inc(int &i) { i++; return P{i}; }
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; t[n] = I > 5 ? t[n] : t[0]; for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== struct t[n++] += function with value
+struct P { int a; P neg() const { return P{-a}; } P &operator+=(const P &o) { a += o.a; return *this; } }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; }; static P dbl(int i) { return P{i * 2}; } static P inc(int &i) { i++; return P{i}; }
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; t[n++] += dbl(n); for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== struct *p = function with reference
+struct P { int a; P neg() const { return P{-a}; } P &operator+=(const P &o) { a += o.a; return *this; } }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; }; static P dbl(int i) { return P{i * 2}; } static P inc(int &i) { i++; return P{i}; }
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; *p = inc(n); for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== struct *p++ += constructor
+struct P { int a; P neg() const { return P{-a}; } P &operator+=(const P &o) { a += o.a; return *this; } }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; }; static P dbl(int i) { return P{i * 2}; } static P inc(int &i) { i++; return P{i}; }
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; *p++ += P(n); for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== struct p[n] = constructor
+struct P { int a; P neg() const { return P{-a}; } P &operator+=(const P &o) { a += o.a; return *this; } }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; }; static P dbl(int i) { return P{i * 2}; } static P inc(int &i) { i++; return P{i}; }
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; p[n] = P(n); for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== struct q->v[n++] += method
+struct P { int a; P neg() const { return P{-a}; } P &operator+=(const P &o) { a += o.a; return *this; } }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; }; static P dbl(int i) { return P{i * 2}; } static P inc(int &i) { i++; return P{i}; }
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; q->v[n++] += t[n].neg(); for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== struct t[n = 3] = method
+struct P { int a; P neg() const { return P{-a}; } P &operator+=(const P &o) { a += o.a; return *this; } }; static P operator+(P x, P y) { return P{x.a + y.a}; } struct H { P v[8]; }; static P dbl(int i) { return P{i * 2}; } static P inc(int &i) { i++; return P{i}; }
+void mode_t() { P t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = P{i + 1}; int n = 1; P *p = t + 1; t[n = 3] = t[n].neg(); for (int i = 0; i < 7; i++) { out(i, t[i].a); out(10 + i, h.v[i].a); } out(30, n); out(31, p - t); }
+=== u64 t[n] += reads
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; t[n] += n; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 t[--n] = post element
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; t[--n] = t[n++]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 *p = function with reference
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; *p = inc(n); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 *p++ += element
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; *p++ += t[++n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 *++p += function with reference
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; *++p += inc(n); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 p[n] *= plain element
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; p[n] *= t[n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 (n > 0 ? t[n++] : t[0]) = nested
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; (n > 0 ? t[n++] : t[0]) = t[3] = t[n]; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 *(p += 2) = cast
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; *(p += 2) = int8_t(n); for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }
+=== u64 t[n = 3] += pointer step
+struct H { uint64_t v[8]; }; static uint64_t dbl(int i) { return i * 2; } static uint64_t inc(int &i) { i++; return i; }
+void mode_t() { uint64_t t[8]; H h, *q = &h; for (int i = 0; i < 8; i++) t[i] = h.v[i] = i + 1; int n = 1; uint64_t *p = t + 1; t[n = 3] += *p++; for (int i = 0; i < 7; i++) { out(i, t[i]); out(10 + i, h.v[i]); } out(30, n); out(31, p - t); }

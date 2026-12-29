@@ -1,0 +1,54 @@
+=== capture = and one by reference
+void mode_t() { int a = 1, b = 2; auto m = [=, &a]() { a += b; }; b = 100; m(); out(0, a); }
+=== capture & and one by value
+void mode_t() { int a = 1, b = 2; auto m = [&, a]() { b += a; }; a = 100; m(); out(0, b); }
+=== capture reference only
+void mode_t() { int a = 1; auto m = [&a]() { a++; }; m(); m(); out(0, a); }
+=== init capture by reference
+void mode_t() { int b = 1; auto m = [&y = b]() { y++; }; m(); m(); out(0, b); }
+=== init capture by value
+void mode_t() { int b = 1; auto m = [y = b + 1]() { return y; }; b = 50; out(0, m()); }
+=== init capture mutable
+void mode_t() { int b = 1; auto m = [y = b + 1]() mutable { return y++; }; out(0, m()); out(1, m()); out(2, b); }
+=== lambda static, called in a loop and once more
+void mode_t() { auto f = []() { static uint8_t n = 0; return ++n; }; int s = f(); for (int i = 0; i < 3; i++) s = s * 10 + f(); out(0, s); }
+=== lambda static, called twice (over frames)
+void mode_t() { auto nx = [&]() { static uint16_t seed = 1; seed = seed * 31 + 7; return seed; }; out(0, nx()); out(1, nx()); out(2, nx()); }
+=== lambda copy
+void mode_t() { int n = 5; auto f = [n]() mutable { return n++; }; auto g = f; out(0, f()); out(1, f()); out(2, g()); }
+=== lambda by value parameter is a copy
+template<typename F> int tw(F f) { f(); return f(); } void mode_t() { int n = 5; auto f = [n]() mutable { return n++; }; out(0, tw(f)); out(1, f()); }
+=== lambda capture pointer to array
+void mode_t() { int t[3] = {1, 2, 3}; int* p = t; auto f = [p]() { return p[1]; }; auto g = [=]() { p[0] = 5; }; p = nullptr; t[1] = 7; out(0, f()); g(); out(1, t[0]); }
+=== lambda in loop captures loop variable by value
+void mode_t() { for (int i = 0; i < 3; i++) { auto f = [i](int k) { return i * k; }; int j = i; i += 0; out(i, f(j + 1)); } }
+=== lambda capture of parameter
+int f(int a, int b) { auto g = [a, &b](int k) { b += k; return a + b; }; a = 100; int r = g(1); return r * 1000 + b; } void mode_t() { out(0, f(1, 2)); }
+=== lambda capture member copy
+struct P { int a; int go() { auto f = [a = a]() { return a; }; a = 50; return f(); } int g2() { auto f = [*this]() { return a; }; a = 60; return f(); } int g3() { auto f = [=]() { return a; }; a = 70; return f(); } }; void mode_t() { P p{1}; out(0, p.go()); out(1, p.g2()); out(2, p.g3()); }
+=== two lambdas share a reference
+void mode_t() { int n = 0; auto a = [&] { n += 1; }; auto b = [&] { n *= 2; a(); }; a(); b(); b(); out(0, n); }
+=== lambda parameter by reference
+void mode_t() { auto f = [](int& x, uint8_t y) { x += y; y = 0; }; int a = 1; uint8_t q = 250; f(a, q); f(a, 260); out(0, a); out(1, q); }
+=== lambda with explicit return type converts
+void mode_t() { auto f = [](int x) -> uint8_t { return x; }; out(0, f(300)); auto g = [](float x) -> int { return x; }; out(1, g(3.7f)); auto h = [](int x) { return x > 2; }; out(2, h(5) + 1); }
+=== lambda static in a function that is called twice
+int nx() { auto f = []() { static int n = 10; return ++n; }; return f(); } void mode_t() { out(0, nx()); out(1, nx()); out(2, nx()); }
+=== static in ordinary function
+int nx() { static int n = 10; return ++n; } void mode_t() { out(0, nx()); out(1, nx()); int k = 0; for (int i = 0; i < 3; i++) k += nx(); out(2, k); }
+=== static in a method
+struct P { int a; int nx() { static int n = 10; n += a; return n; } }; void mode_t() { P p{1}, q{100}; out(0, p.nx()); out(1, q.nx()); out(2, p.nx()); }
+=== static with initialiser computed at first call
+int nx(int k) { static int n = k * 2; return ++n; } void mode_t() { out(0, nx(5)); out(1, nx(50)); }
+=== static with initialiser computed once and side effect
+static int c = 0; int in() { return ++c; } int nx() { static int n = in(); return n; } void mode_t() { out(0, nx()); out(1, nx()); out(2, c); }
+=== static in branch
+void mode_t() { for (int i = 0; i < 3; i++) { if (i > 0) { static int n = i * 10; n++; out(i, n); } } }
+=== static array initialised once
+int nx(int i) { static int t[3] = {1, 2, 3}; t[i] *= 2; return t[i]; } void mode_t() { out(0, nx(1)); out(1, nx(1)); out(2, nx(2)); }
+=== static struct with values computed at run time
+struct P { int a, b; }; int nx(int k) { static P p = {k, k * 2}; p.a++; return p.a * 100 + p.b; } void mode_t() { out(0, nx(3)); out(1, nx(9)); }
+=== static const from argument
+int nx(int k) { static const int n = k; return n; } void mode_t() { out(0, nx(3)); out(1, nx(9)); }
+=== static over frames
+void mode_t() { static int n = 0; static uint8_t t[2] = {1, 2}; n++; t[0] += n; out(0, n); out(1, t[0]); static uint32_t last = strip.now; out(2, strip.now - last); }

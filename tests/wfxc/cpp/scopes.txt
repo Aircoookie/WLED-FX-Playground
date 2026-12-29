@@ -1,0 +1,92 @@
+Names, scopes and the choice of functions
+
+=== only what is declared above is visible
+int x = 1; static int f(float v) { return 1; } static int early(int v) { return f(v); } static int f(int v) { return 2; }
+void mode_t() { out(0, early(5)); out(1, f(5)); int y = x; int x = 5; out(2, y * 10 + x); { int y = x; x = 7; int x = y + 1; out(3, x); } out(4, x + ::x); }
+=== choice by type
+static int f(int) { return 1; } static int f(float) { return 2; } static int f(uint8_t *) { return 3; } static int f(const char *) { return 4; } static int f(bool) { return 5; } static int f(int, int) { return 6; } static int f(uint64_t) { return 7; }
+void mode_t() { uint8_t a = 1; int8_t b = 2; uint16_t c = 3; uint8_t t[2] = {}; out(0, f(a)); out(1, f(b)); out(2, f(1.5f)); out(3, f(t)); out(4, f("x")); out(5, f(a > 1)); out(6, f(a, b)); out(7, f(5ull)); out(8, f('a')); out(9, f(c)); out(10, f(a + 1.0f)); enum E1 { V1 }; out(11, f(V1)); }
+=== choice between values, references and constants
+struct P1 { int x; int get() { return 1; } int get() const { return 2; } }; static int g(int &v) { v++; return 1; } static int g(const int &v) { return 2; } static int h(const P1 &p) { return p.get(); } static int h(P1 *p) { return p->get() * 10; }
+void mode_t() { int a = 1; const int b = 2; out(0, g(a)); out(1, g(b)); out(2, g(5)); out(3, a); P1 p = {1}; const P1 &q = p; out(4, p.get() * 10 + q.get()); out(5, h(p) + h(&p)); out(6, P1{3}.get()); }
+=== templates and functions
+template<typename V> static int f(V) { return 1; } static int f(int) { return 2; } template<typename V> static int f(V *) { return 3; } template<typename V, int N> static int f(V (&)[N]) { return 10 + N; } template<typename V> static V mx(V a, V b) { return a > b ? a : b; }
+void mode_t() { int a = 1, t[3] = {}; out(0, f(a)); out(1, f(1.5f)); out(2, f(&a)); out(3, f(uint8_t(1))); out(4, f<>(1)); out(5, mx(int(S), 200)); outf(6, mx<float>(S, 200.5f)); out(7, mx<uint8_t>(300, 7)); }
+=== namespaces
+namespace fx { static int n = 3; static int f(int x) { return x + n; } namespace deep { constexpr int K = 5; static int f(int x) { return x * n; } struct P1 { int v = K; int get() const { return f(v); } }; } } namespace fx { static int g() { return f(1) + deep::f(1); } } using namespace fx::deep; static int n = 9;
+void mode_t() { out(0, fx::f(S)); out(1, f(2)); out(2, fx::g()); out(3, K + fx::deep::K); P1 p; out(4, p.get()); out(5, n + fx::n); using fx::g; out(6, g()); fx::n++; out(7, fx::deep::P1{2}.get()); }
+=== names in structs and methods
+static int v = 100; static int size() { return 50; } struct Q1 { int v = 1; int size() const { return v; } int both(int v) { this->v += v; return Q1::v + ::v + size() + ::size(); } static int make() { return size0() + 1; } static int size0() { return 4; } };
+void mode_t() { Q1 q; out(0, q.both(S)); out(1, q.v); out(2, Q1::make()); v++; out(3, v); int size = 3; out(4, size + q.size()); }
+=== a variable hides a function, a type hides nothing
+static int level(int x) { return x + 1; } struct Pt { int x; }; void mode_t() { int level = ::level(S); out(0, level); { int Pt = 5; out(1, Pt); } Pt p = {4}; out(2, p.x); for (int level = 0; level < 2; level++) out(3 + level, level); }
+=== default arguments and declarations before the definition
+static int area(int w, int h = 4, bool fill = true); static uint32_t col(uint8_t r, uint8_t g = 2); static int area(int w, int h, bool fill) { return fill ? w * h : 2 * (w + h); }
+void mode_t() { out(0, area(S)); out(1, area(2, 3)); out(2, area(2, 3, false)); out(3, col(1)); } static uint32_t col(uint8_t r, uint8_t g) { return r * 256 + g; }
+=== parameters are copies, references are not
+static void up(int a, int &b, int *c, const int &d, uint8_t e) { a++; b += d; *c = a; e += 200; b += e; } static void arr(int t[3], int (&u)[2]) { t[1] = 9; u[0] += sizeof(u); }
+void mode_t() { int a = S, b = 2, c = 3; up(a, b, &c, b, 100); out(0, a); out(1, b); out(2, c); int t[3] = {1, 2, 3}, u[2] = {4, 5}; arr(t, u); out(3, t[1]); out(4, u[0]); up(a, a, &a, a, 1); out(5, a); }
+=== block scopes and the same name again
+void mode_t() { int i = 7; for (int i = 0; i < 2; i++) { { int i = 5; out(0, i); } } out(1, i); { int i = 1; { int i = 2; i++; } out(2, i); } if (int i = S) { out(3, i); } else { out(4, i); } switch (int i = 3; i) { default: { int i = 4; out(5, i); } } out(6, i); auto f = [](int i) { i++; return i; }; out(7, f(i)); }
+=== deleted and constant functions
+struct K1 { int v; constexpr K1(int x) : v(x) {} constexpr int sq2() const { return v * v; } K1(const char *) = delete; }; constexpr int fact(int n) { int r = 1; while (n > 1) r *= n--; return r; } constexpr int pw(int b, int e) { return e == 0 ? 1 : b * 3; } static_assert(sizeof(K1) == 4, "size");
+void mode_t() { constexpr K1 k(5); uint8_t t[k.sq2()] = {}; out(0, sizeof(t)); out(1, fact(S & 7 | 5)); out(2, pw(2, 1) + K1(S).sq2()); constexpr int arr[] = {1, pw(4, 0), 5}; out(3, arr[1] + arr[2]); }
+=== using declaration
+namespace a { int k = 5; int f(int x) { return x + k; } struct P1 { int v = 4; }; } static int k = 9; static int f(float x) { return 1; }
+void mode_t() { out(0, k); { using a::k; out(1, k); k++; } out(2, k); using a::f; out(3, f(2)); using a::P1; P1 p; out(4, p.v); using std::min; out(5, min(S, uint8_t(7))); }
+=== using declaration for the file
+namespace a { int k = 5; int f(int x) { return x + k; } } static int f(const char *t) { return t[0]; } using a::k; using a::f;
+void mode_t() { out(0, k); out(1, f(2)); out(2, f("a")); }
+=== using namespace in a function
+namespace a { int k = 5, m = 6; int f() { return 7; } }
+void mode_t() { int k = 3; { using namespace a; out(0, k); out(1, m); out(2, f()); int m = 8; out(3, m); } }
+=== using namespace for the file
+namespace a { int k = 5, m = 6; int f() { return 7; } } using namespace a; void mode_t() { int k = 3; out(0, k); out(1, m); out(2, f()); }
+=== variable of the loop declared again
+void mode_t() { for (int i = 0; i < 2; i++) { int i = 5; out(0, i); } }
+=== variable of the condition declared again
+void mode_t() { if (int i = S) { int i = 5; out(0, i); } }
+=== variable of the condition declared again in else
+void mode_t() { if (int i = S; i > 200) { out(0, i); } else { float i = 5; out(0, i); } }
+=== variable of a loop over an array declared again
+void mode_t() { int t[2] = {1, 2}; for (int v : t) { int v = 3; out(0, v); } }
+=== variable of a while loop declared again
+void mode_t() { int n = 3; while (int v = n--) { int v = 3; out(0, v); } }
+=== parameter declared again
+static int f(int x) { int x = 5; return x; } void mode_t() { out(0, f(1)); }
+=== parameter of a lambda function declared again
+void mode_t() { auto f = [](int x) { int x = 5; return x; }; out(0, f(1)); }
+=== parameter declared again in a method
+struct P1 { int v; int f(int x) { float x = 5; return x; } }; void mode_t() { P1 p{1}; out(0, p.f(1)); }
+=== the same name again in deeper blocks
+static int f(int x) { { int x = 5; x++; } if (x) { int x = 3; x++; } for (int i = 0; i < 2; i++) { { int i = 7; x += i; } } if (int k = x) { for (int k = 0; k < 2; k++) x += k; } else { { int k = 4; x += k; } } while (x > 100) { int y = x; { int y = 3; x -= y; } x -= y; } return x; }
+void mode_t() { out(0, f(S)); int n = 4; do { int n = 3; out(1, n); } while (--n > 2); switch (int q = S & 1) { case 0: { int q = 4; out(2, q); } } auto g = [n](int x) { { int x = 3; return x + n; } }; out(3, g(1)); if (S) int n = 5; for (int i = 0; i < 1; i++) if (i == 0) { int i = 9; out(4, i); } }
+=== object in the condition of static_assert
+struct K1 { int v; constexpr K1(int x) : v(x) {} constexpr int sq2() const { return v * v; } }; void mode_t() { constexpr K1 k(5); static_assert(k.sq2() == 25, "sq2"); out(0, k.sq2()); }
+=== name for a namespace
+namespace fx { namespace deep { constexpr int K = 5; } } namespace fd = fx::deep; void mode_t() { out(0, fd::K); }
+=== functions of a namespace hide those outside
+static int f(float) { return 1; } namespace a { static int f(int) { return 2; } static int g() { return f(1.5f); } struct P1 { int h() { return f(2.5f); } }; } namespace b { static int g() { return f(1); } }
+void mode_t() { out(0, a::g()); out(1, a::f(1.5f)); out(2, f(1)); out(3, a::P1().h()); out(4, b::g()); out(5, ::f(3)); }
+=== using a nested namespace
+namespace fx { static int n = 3, k = 4; namespace deep { constexpr int K = 5; static int f(int x) { return x * n; } } } using namespace fx::deep; static int n = 9; static int k = 8;
+void mode_t() { out(0, n + fx::n); out(1, K); out(2, f(2)); out(3, k); }
+=== names declared after a using directive hide nothing
+namespace fx { static int m = 3; static int f(int x) { return x + 1; } static int h() { return 6; } } static int f(const char *t) { return t[0]; } using namespace fx; static int f(float x) { return x * 10; }
+void mode_t() { out(0, f(2)); out(1, f(2.5f)); out(2, f("a")); out(3, fx::f(2.5f)); out(4, m); out(5, h()); { int m = 7; out(6, m); } }
+=== using directive in a function and functions outside
+namespace fx { static int m = 3; static int f(int x) { return x + 1; } namespace in { static int q = 11; } } static int f(float x) { return x * 10; }
+void mode_t() { out(0, f(2)); { using namespace fx; out(1, f(2)); out(2, f(2.5f)); out(3, m); { using namespace fx::in; out(4, q); } } out(5, f(3)); }
+=== function of a namespace with the name of a function of the library
+namespace fx { static int max(int a, int b) { return a * 100 + b; } static uint8_t sin8_t(int x) { return x + 1; } static int g() { return max(1, 2) + sin8_t(4); } }
+void mode_t() { out(0, fx::g()); out(1, fx::max(3, 4)); using fx::sin8_t; out(2, fx::sin8_t(9)); }
+=== methods hide functions outside
+static int f(float) { return 1; } static int g(int) { return 3; } struct P1 { static int f(int) { return 2; } int k = 0; int g(uint8_t v) { return v; } int h() { return f(2.5f) * 1000 + ::f(2) * 100 + g(260); } struct In { int f(bool b) { return b; } int m() { return f(7); } }; }; namespace n1 { static int g(uint8_t v) { return v; } static int f() { return 5; } struct Q1 { int a = g(300); int b() { return f(); } }; }
+void mode_t() { P1 p; out(0, p.h()); out(1, P1::In().m()); n1::Q1 q; out(2, q.a); out(3, q.b()); }
+=== unnamed parameters with short names of types
+int f(unsigned) { return 3; } int g(int, float) { return 4; } int h(unsigned long) { return 2; } int k(long, short) { return 5; } int m(const unsigned &) { return 6; } int n(unsigned *) { return 7; } int f(unsigned, long); void mode_t() { unsigned u = 1; out(0, f(1)); out(1, g(1, 2)); out(2, h(3)); out(3, k(1, 2)); out(4, m(1)); out(5, n(&u)); out(6, f(1, 2)); unsigned v(unsigned(7)); out(7, v); } int f(unsigned a, long b) { return a * 10 + b; }
+=== function declared with another result
+int f(int); void mode_t() { out(0, f(1)); } float f(int x) { return x; }
+=== other names for namespaces
+namespace fx { static int n = 3; namespace deep { constexpr int K = 5; struct P1 { int v = K; }; static int f(int x) { return x * n; } } } namespace fd = fx::deep; namespace n2 = fx;
+void mode_t() { out(0, fd::K); out(1, fd::f(2)); fd::P1 p; out(2, p.v); out(3, n2::deep::f(3)); { namespace q = fd; out(4, q::f(4)); using namespace q; out(5, K); } }

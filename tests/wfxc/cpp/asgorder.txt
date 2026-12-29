@@ -1,0 +1,32 @@
+=== struct assignment, index changed by the function on the right
+struct P { int a; }; static P t[4]; static int n = 0; P f() { n++; return P{5}; } void mode_t() { t[n] = f(); out(0, t[0].a); out(1, t[1].a); }
+=== struct assignment, index with side effect on the left, read on the right
+struct P { int a; }; static P t[4]; static int n = 0; P f() { return P{n + 10}; } void mode_t() { t[n++] = f(); out(0, t[0].a); t[n++] = f(); out(1, t[1].a); }
+=== struct assignment, both sides call
+struct P { int a; }; static P t[4]; static int n = 0; int nx() { return ++n; } P f() { return P{nx() * 10}; } void mode_t() { t[nx()] = f(); out(0, t[1].a); out(1, t[2].a); }
+=== struct assignment from constructor with side effect
+struct P { int a; P(int x = 0) : a(x) {} }; static P t[4]; static int n = 0; int nx() { return ++n; } void mode_t() { t[nx()] = P(nx() * 10); out(0, t[1].a); out(1, t[2].a); }
+=== struct assignment from another element
+struct P { int a; }; static P t[4] = {{1}, {2}, {3}, {4}}; void mode_t() { int i = 0; t[i] = t[++i]; for (int k = 0; k < 4; k++) out(k, t[k].a); i = 0; t[i++] = t[i]; for (int k = 0; k < 4; k++) out(k, t[k].a); }
+=== struct assignment by pointer changed on the right
+struct P { int a; }; static P t[4]; static P* p = t; P f() { p++; return P{7}; } void mode_t() { *p = f(); out(0, t[0].a); out(1, t[1].a); }
+=== struct member assignment, object pointer changed on the right
+struct P { int a; }; static P t[4]; static P* p = t; int f() { p++; return 7; } void mode_t() { p->a = f(); out(0, t[0].a); out(1, t[1].a); p->a += f(); out(2, t[1].a); out(3, t[2].a); }
+=== 64 bit assignment
+static uint64_t t[4]; static int n = 0; uint64_t f() { n++; return 5; } void mode_t() { t[n] = f(); out(0, t[0]); out(1, t[1]); t[n] += f(); out(2, t[1]); out(3, t[2]); }
+=== float assignment and compound
+static float t[4]; static int n = 0; float f() { n++; return 5; } void mode_t() { t[n] = f(); outf(0, t[0]); outf(1, t[1]); t[n] += f(); outf(2, t[1]); outf(3, t[2]); t[n++] *= f(); outf(4, t[2]); outf(5, t[3]); }
+=== bit field assignment
+struct P { uint8_t a : 4; uint8_t b : 4; }; static P t[4]; static int n = 0; int f() { n++; return 5; } void mode_t() { t[n].a = f(); out(0, t[0].a); out(1, t[1].a); }
+=== bit field of the same object changed on the right
+struct P { uint8_t a : 4; uint8_t b : 4; }; static P t; int f() { t.b = 7; return 5; } void mode_t() { t.a = f(); out(0, t.a); out(1, t.b); t.a += f(); out(2, t.a); }
+=== nested assignment
+void mode_t() { int t[4] = {0}; int i = 0; t[i++] = t[i++] = i; out(0, t[0]); out(1, t[1]); out(2, i); int a = 1; a += a += 2; out(3, a); int b = 1, c = 2; b = c = b + c; out(4, b * 10 + c); }
+=== assignment of a struct function that modifies the target
+struct P { int a, b; }; static P g{1, 2}; P f() { g.a = 50; return P{g.b, g.a}; } void mode_t() { g = f(); out(0, g.a); out(1, g.b); P l{3, 4}; l = P{l.b, l.a}; out(2, l.a); out(3, l.b); g = P{g.b, g.a}; out(4, g.a); out(5, g.b); }
+=== initialisation from itself through a reference
+struct P { int a, b; }; P sw(const P& p) { return P{p.b, p.a}; } void mode_t() { P l{3, 4}; l = sw(l); out(0, l.a); out(1, l.b); static P t[2] = {{1, 2}, {3, 4}}; t[0] = sw(t[0]); t[1] = sw(t[0]); out(2, t[0].a); out(3, t[1].a); }
+=== struct with constructor assigned from its own members
+struct P { int a, b; P(int x, int y) : a(x), b(y) {} P flip() const { return P(b, a); } }; void mode_t() { P l(3, 4); l = P(l.b, l.a); out(0, l.a); out(1, l.b); l = l.flip(); out(2, l.a); out(3, l.b); }
+=== struct method that returns a new object, assigned to an element
+struct P { int a, b; P operator+(const P& o) const { return P{a + o.a, b + o.a}; } }; void mode_t() { P t[2] = {{1, 2}, {3, 4}}; t[0] = t[0] + t[0]; out(0, t[0].a); out(1, t[0].b); t[1] = t[0] + t[1]; out(2, t[1].a); out(3, t[1].b); }

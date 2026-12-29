@@ -1,0 +1,58 @@
+=== member object with user ctor and args
+struct Aa { int x; Aa(int v) : x(v) {} }; struct Bb { Aa a; int y; Bb(int v) : a(v * 2), y(v) {} }; void mode_t() { Bb b(4); out(0, b.a.x); out(1, b.y); }
+=== ctor body only, members with default
+struct Aa { int x = 5; }; struct Bb { Aa a; int y; Bb() { y = 3; } }; static Bb g; void mode_t() { Bb b; out(0, b.a.x); out(1, b.y); out(2, g.a.x); out(3, g.y); }
+=== ctor body only, members with ctor
+struct Aa { int x; Aa() { x = 5; } }; struct Bb { Aa a; int y; Bb() { y = 3; } }; static Bb g; void mode_t() { Bb b; out(0, b.a.x); out(1, b.y); out(2, g.a.x); out(3, g.y); }
+=== ctor list without the member
+struct Aa { int x; Aa() : x(5) {} }; struct Bb { Aa a; Aa c; int y; Bb(int k) : y(k) {} }; void mode_t() { Bb b(2); out(0, b.a.x); out(1, b.y); out(2, b.c.x); }
+=== temporary with member defaults
+struct Aa { int x = 5; }; struct Bb { Aa a; int y = 2; }; int f(const Bb& b) { return b.a.x * 10 + b.y; } void mode_t() { out(0, f(Bb())); out(1, f(Bb{})); out(2, f({})); out(3, Bb().a.x); }
+=== array default ctor args
+struct P { int a, b; P(int x = 3, int y = 4) : a(x), b(y) {} }; static P gg[3]; void mode_t() { P arr[2]; out(4, arr[1].b); out(5, arr[0].a); out(6, gg[2].b); }
+=== array partially initialised with ctor
+struct P { int a; P() : a(9) {} P(int x) : a(x) {} }; void mode_t() { P s[4] = {1, 2}; out(0, s[0].a); out(1, s[1].a); out(2, s[2].a); out(3, s[3].a); static P t[3] = {5}; out(4, t[0].a); out(5, t[2].a); }
+=== array partially initialised with defaults
+struct P { int a = 9; int b = 8; }; void mode_t() { P s[3] = {{1}, {2, 3}}; out(0, s[0].a); out(1, s[0].b); out(2, s[1].b); out(3, s[2].a); out(4, s[2].b); }
+=== plain array of default structs
+struct P { int a = 9; int b = 8; }; void mode_t() { P s[3]; out(0, s[2].b); }
+=== global plain array of default structs
+struct P { int a = 9; int b = 8; }; static P s[3]; void mode_t() { out(0, s[2].b); }
+=== struct with array of default structs in struct
+struct P { int a = 9; int b = 8; }; struct Q { P p[2]; int n = 4; }; void mode_t() { Q q; out(0, q.p[1].b + q.n); }
+=== template struct with defaults
+template<typename T, int N> struct Buf { T v[N]; int n = 3; T sum() { T s = 0; for (int i = 0; i < N; i++) s += v[i]; return s; } }; void mode_t() { Buf<uint8_t, 4> b; for (int i = 0; i < 4; i++) b.v[i] = 100; out(0, b.sum()); out(1, b.n); }
+=== template struct with ctor
+template<typename T> struct Box { T v; Box(T x) : v(x) {} T get() const { return v; } }; void mode_t() { Box<uint8_t> b(300); out(0, b.get()); Box<int> c(300); out(1, c.get()); Box<float> d(1.5f); outf(2, d.get()); }
+=== copy of struct in array during loop
+struct P { int a; int b; }; static P ar[5]; void mode_t() { for (int i = 0; i < 5; i++) { ar[i].a = i * 10; ar[i].b = i; } P t = ar[1]; ar[1] = ar[3]; ar[3] = t; for (int i = 0; i < 5; i++) out(i, ar[i].a + ar[i].b); for (int i = 4; i > 0; i--) ar[i] = ar[i - 1]; for (int i = 0; i < 5; i++) out(i, ar[i].a + ar[i].b); }
+=== self assignment and overlapping
+struct P { int a[4]; }; static P ar[3]; void mode_t() { for (int i = 0; i < 12; i++) ar[i / 4].a[i % 4] = i; ar[1] = ar[1]; out(0, ar[1].a[2]); P* p = &ar[0]; *p = *(p + 1); out(1, ar[0].a[3]); }
+=== struct by value modified in callee
+struct P { int a; int b; }; int f(P p) { p.a += 5; p.b *= 2; return p.a + p.b; } void mode_t() { P p{1, 2}; out(0, f(p)); out(1, p.a); out(2, p.b); }
+=== struct returned and modified
+struct P { int a; int b; }; static P gp{3, 4}; P f() { return gp; } P& r() { return gp; } void mode_t() { f().a = 9; out(0, gp.a); r().a = 9; out(1, gp.a); P x = f(); x.b = 0; out(2, gp.b); P& y = r(); y.b = 0; out(3, gp.b); }
+=== nested struct init
+struct Pt { int x, y; }; struct Rc { Pt a, b; uint8_t c[3]; Pt d[2]; }; static const Rc g = {{1, 2}, {3, 4}, {5, 6, 7}, {{8, 9}, {10, 11}}}; void mode_t() { Rc r = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}; out(0, r.b.y); out(1, r.c[2]); out(2, r.d[1].y); out(3, g.d[1].x); out(4, g.c[0]); Rc q = {.a = {1, 2}, .c = {4}}; out(5, q.a.y); out(6, q.c[0]); out(7, q.d[1].y); }
+=== designated initialisers
+struct P { int a = 1; int b = 2; int c; }; void mode_t() { P p{.b = 7}; out(0, p.a); out(1, p.b); out(2, p.c); }
+=== const member function overload
+struct P { int a[2]; int& at(int i) { return a[i]; } int at(int i) const { return a[i] + 100; } }; int f(const P& p) { return p.at(0); } void mode_t() { P p{{1, 2}}; p.at(0) = 5; out(0, p.at(0)); out(1, f(p)); }
+=== const overload, defined outside
+struct P { int a[2]; int& at(int i); int at(int i) const; }; int P::at(int i) const { return a[i] + 100; } int& P::at(int i) { return a[i]; } int f(const P& p) { return p.at(0); } void mode_t() { P p{{1, 2}}; p.at(0) = 5; out(0, p.at(0)); out(1, f(p)); }
+=== overloads outside of the struct with the same number of parameters
+struct P { int f(int x, int y = 5); int f(float x, int y = 7); }; int P::f(float x, int y) { return y + 100; } int P::f(int x, int y) { return y; } void mode_t() { P p; out(0, p.f(1)); out(1, p.f(1.0f)); }
+=== static members
+struct P { static int count; int a; P() { a = ++count; } }; int P::count = 5; void mode_t() { P p; P q; out(0, p.a); out(1, q.a); out(2, P::count); }
+=== static member uninitialised
+struct P { static int count; int a; P() { a = ++count; } }; int P::count; void mode_t() { P p; P q; out(0, p.a); out(1, q.a); out(2, P::count); }
+=== static member array
+struct P { static const uint8_t t[3]; static uint8_t u[3]; }; const uint8_t P::t[3] = {4, 5, 6}; uint8_t P::u[3] = {7, 8, 9}; void mode_t() { out(0, P::t[1]); out(1, P::u[2]); }
+=== static member and global of the same name
+static int count = 1; struct P { static int count; }; int P::count = 5; void mode_t() { out(0, count); out(1, P::count); }
+=== inline static member
+struct P { inline static int count = 4; static constexpr int k = 9; int a = k; }; void mode_t() { P p; P::count++; out(0, P::count + p.a); }
+=== static method
+struct P { int a; static int twice(int x) { return x * 2; } int t() { return twice(a); } }; void mode_t() { P p{4}; out(0, p.t()); out(1, P::twice(6)); }
+=== nested types
+struct P { enum Mode { off, on = 5, third }; struct In { int v; } in; Mode m; }; void mode_t() { P p; p.m = P::third; p.in.v = 3; P::In q = p.in; out(0, p.m); out(1, q.v); P::Mode z = P::on; out(2, z); }

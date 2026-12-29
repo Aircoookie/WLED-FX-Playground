@@ -1,0 +1,74 @@
+Static variables: their start values are computed once for each segment, when the line is reached for the first time
+
+=== start value from a setting, changed later
+void mode_t() { static int a = S; static uint8_t b = I + 200; a++; b += 3; out(0, a); out(1, b); SEGMENT.speed = 5; }
+=== start value only when the line is reached
+static int calls = 0; static int start() { return ++calls * 10; }
+void mode_t() { out(0, calls); if (SEGMENT.call >= 1) { static int a = start(); a++; out(1, a); } out(2, calls); }
+=== array with run-time values
+void mode_t() { static int t[4] = {S, S * 2, 7}; for (int i = 0; i < 4; i++) out(i, t[i]++); static uint8_t u[2][2] = {{uint8_t(I)}, {1, uint8_t(S)}}; u[0][1]++; out(4, u[0][0] + u[0][1] * 10 + u[1][1]); }
+=== struct with default values and constructor
+struct Drop { float y = 1.5f; int v; uint8_t c[2] = {3, 4}; Drop(int x) : v(x) { y += x; } void fall() { y -= 0.5f; v += c[1]; } };
+void mode_t() { static Drop d(S); d.fall(); outf(0, d.y); out(1, d.v); static Drop list[2] = {Drop(1), I}; list[1].fall(); outf(2, list[1].y); out(3, list[0].v + list[1].v); }
+=== struct without constructor and with default values
+struct Ball { int x = 5; float v = 0.25f; bool on = true; };
+void mode_t() { static Ball b[3]; static Ball c; for (Ball &q : b) { q.x += 2; q.v *= 2; } c.on = !c.on; out(0, b[0].x + b[2].x); outf(1, b[1].v); out(2, c.on); }
+=== static in a lambda function
+void mode_t() { auto next = []() { static int n = S; return n++; }; out(0, next()); out(1, next()); for (int i = 0; i < 3; i++) out(2 + i, next()); }
+=== static in a lambda function in a loop
+void mode_t() { int s = 0; for (int i = 0; i < 3; i++) { auto f = [&](int k) { static int n = I + i; n += k; return n; }; s += f(i); out(i, s); } }
+=== static in a loop
+void mode_t() { for (int i = 0; i < 3; i++) { static int n = S + i; n += i; out(i, n); } }
+=== the same static in all calls of a function
+static int count(int k) { static int n = k; return ++n; }
+void mode_t() { out(0, count(S)); out(1, count(5)); int x = 0; for (int i = 0; i < 3; i++) x += count(i); out(2, x); }
+=== one static for each version of a template
+template<typename V> V next(V a) { static V n = a; n += 1; return n; }
+void mode_t() { out(0, next(S)); outf(1, next(1.5f)); out(2, next<uint8_t>(255)); out(3, next<int>(S)); }
+=== static in a method belongs to all objects
+struct Osc { int k; int step() { static int n = k * 2; return n += k; } };
+void mode_t() { Osc a{S}, b{3}; out(0, a.step()); out(1, b.step()); out(2, a.step()); }
+=== static reference and static pointer
+static int g[3] = {1, 2, 3};
+void mode_t() { static int &r = g[S & 1]; static int *p = &g[I & 1]; static const char *t = S > 100 ? "yes" : "no"; r += 5; *p += 1; p = &g[2]; out(0, g[0]); out(1, g[2]); out(2, t[0]); }
+=== static start value that uses another static
+void mode_t() { static int a = S; static int b = a * 2; a = 1; static int c = a + b; b++; out(0, a); out(1, b); out(2, c); }
+=== static constant from a setting
+void mode_t() { static const int k = S + 1; static const int t[3] = {k, I, k * I}; SEGMENT.speed++; SEGMENT.intensity--; out(0, k); out(1, t[1]); out(2, t[2]); }
+=== static members with start values
+struct Pool { static int used; static uint8_t slot[4]; static constexpr int SIZE = 4; static const uint8_t start = 9; static inline int free = 7; int id; Pool() : id(used++) { slot[id & 3] = id + start; } };
+int Pool::used = 2; uint8_t Pool::slot[4] = {1, 2, 3};
+void mode_t() { Pool a, b; Pool::free--; out(0, a.id * 10 + b.id); for (int i = 0; i < Pool::SIZE; i++) out(1 + i, Pool::slot[i]); out(5, Pool::free + a.free); }
+=== variables of the file
+struct P { int a; float b; }; static P one = {4, 2.5f}; P two[2] = {{1}, {2, 3}}; static uint8_t buffer[5] = {1, 2}; int total; static const char *const names[] = {"ab", "cde"}; static CRGB color(1, 2, 3); static CRGB colors[2] = {CRGB(9, 8, 7), 0x010203};
+void mode_t() { one.a++; two[1].b += one.b; total += buffer[1]++; out(0, one.a); outf(1, two[1].b); out(2, total); out(3, strlen(names[S & 1]) + names[1][2]); color += colors[1]; out(4, uint32_t(color)); out(5, colors[0].g); }
+=== early return in front of the static
+void mode_t() { if (SEGMENT.call == 0) { out(0, 1); return; } static int n = SEGMENT.call * 100 + S; out(1, n++); }
+=== static in a condition that is sometimes true
+void mode_t() { for (int i = 0; i < 4; i++) if ((i + SEGMENT.call) & 1) { static int t[2] = {i, i * 10}; t[1]++; out(i, t[0] * 1000 + t[1]); } }
+=== static 64 bit and float values
+void mode_t() { static uint64_t a = uint64_t(S) << 33; static float f = S / 8.0f; static double unused = 1.5; a += 0xFFFFFFFFull; f *= 1.5f; out(0, a); out(1, a >> 32); outf(2, f); out(3, unused > 1); }
+=== static table of colors
+void mode_t() { static CRGB t[3] = {CRGB(S, 0, 0), CRGB(SEGCOLOR(0)), CRGB()}; t[2] += t[0]; t[1].nscale8(200); out(0, uint32_t(t[1])); out(1, t[2].r); }
+=== static object in a lambda function that gets the variables
+struct Acc { int sum = 0, n; Acc(int k) : n(k) {} int add(int v) { sum += v; return sum * n; } };
+void mode_t() { int base = S; auto f = [&base](int v) { static Acc a(base); base += 1; return a.add(v); }; out(0, f(1)); out(1, f(2)); out(2, base); }
+=== static that is only initialised with the first arguments
+static int memo(int key, int value) { static struct { int key, value; } last = {key, value}; if (last.key != key) { last = {key, value * 2}; } return last.value; }
+void mode_t() { out(0, memo(S, 1)); out(1, memo(S, 2)); out(2, memo(3, 4)); out(3, memo(S, 5)); }
+=== static in both branches
+void mode_t() { int r; if (SEGMENT.call & 1) { static int n = I; r = n += 2; } else { static int n = S; r = n *= 3; } out(0, r); }
+=== static in a condition of a loop
+static bool more() { static uint8_t n = S & 7; static int left = 3; return left-- > 0 || n-- > 5; }
+void mode_t() { int k = 0; while (more()) k++; out(0, k); }
+=== static with a nested call that has a static too
+static int in(int v) { static int a = v; return a++; } static int around(int v) { static int b = in(v) + 100; return b++ + in(v); }
+void mode_t() { out(0, around(S)); out(1, around(I)); out(2, in(0)); }
+=== uninitialised static memory is 0
+struct M { int a; float b; uint8_t c[4]; }; static M m[4]; static uint16_t z[10];
+void mode_t() { static M n; static int k; int s = k + n.a + n.c[3] + z[S & 7]; for (M &x : m) s += x.a + x.c[1]; out(0, s); k = 4; m[2].a++; n.c[3] = 9; z[0] = 1; }
+=== lambda function in a static variable
+void mode_t() { static auto f = [n = S](int k) mutable { n += k; return n; }; out(0, f(1)); out(1, f(2)); }
+=== static union and bit fields
+union Bits { uint32_t all; uint8_t part[4]; }; struct Flags { uint8_t a : 3, b : 5; };
+void mode_t() { static Bits u = {uint32_t(S) << 8 | 7}; static Flags f = {uint8_t(S & 7), uint8_t(I)}; static Flags g[2] = {{1, 2}, {uint8_t(I), 4}}; u.part[0]++; f.a++; f.b--; out(0, u.all); out(1, f.a * 100 + f.b); out(2, g[1].a * 100 + g[1].b + g[0].b); }

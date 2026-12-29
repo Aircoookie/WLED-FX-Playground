@@ -1,0 +1,126 @@
+diff --git a/wled00/FX.h b/wled00/FX.h
+index d374e80ee..795cbffb8 100644
+--- a/wled00/FX.h
++++ b/wled00/FX.h
+@@ -409,6 +409,14 @@ struct Effect {
+   friend struct RuntimeEffect;    // effects added by usermods, wled_effect.cpp
+ };
+ 
++// An effect added at run time. Derive from it to attach data to an effect: its render function gets the object back with
++// static_cast<const MyEffect*>(SEGMENT.mode.get()), for the new and for the old effect of a transition alike.
++struct RuntimeEffect : Effect {
++  RuntimeEffect *next = nullptr;
++  bool removed = false;  // can't be found, listed or selected anymore, but stays in the list, so that pointers and indices remain valid
++  RuntimeEffect(const char *data_, effect_function fcn_) : Effect(data_, fcn_) {}
++};
++
+ // The list of all effects; defined in wled_effect.cpp
+ namespace Effects {
+   // Core effects in flash, indexed by FX_MODE_*; use at() or fromIndex() for access
+@@ -427,6 +435,7 @@ namespace Effects {
+   const Effect *next(const Effect *effect);  // the following effect in index order, nullptr after the last
+   const Effect *random();              // a random effect
+   const Effect *addEffect(const char *data, effect_function fcn);  // adds a usermod effect (data must stay valid); nullptr on failure
++  const Effect *addEffect(RuntimeEffect *effect);  // the same for an object of the caller, which must never be freed
+ 
+   // Visits all effects in index order: for (const Effect *effect : Effects::all())
+   class Iterator {
+@@ -795,6 +804,7 @@ class Segment {
+     size_t getSize() const { return sizeof(Segment) + (data?_dataLen:0) + (name?strlen(name):0) + (_t?sizeof(Transition):0) + (pixels?length()*sizeof(uint32_t):0); }
+ #endif
+ 
++    uint32_t       *wfxPixels()             const { return pixels; }  // for custom effects
+     inline bool     getOption(uint8_t n)   const { return ((options >> n) & 0x01); }
+     inline bool     isSelected()           const { return selected; }
+     inline bool     isInTransition()       const { return _t != nullptr; }
+diff --git a/wled00/FX_fcn.cpp b/wled00/FX_fcn.cpp
+index 9a5f1e3eb..499c73380 100644
+--- a/wled00/FX_fcn.cpp
++++ b/wled00/FX_fcn.cpp
+@@ -917,6 +917,7 @@ void WLED_O2_ATTR Segment::setPixelColor(int i, uint32_t col) const
+         break;
+       case M12_pBar:
+         // expand 1D effect vertically or have it play on virtual strips
++        if (vStrip > vW)                  return;  // no such virtual strip
+         if (vStrip > 0)                   setPixelColorRaw(XY(vStrip - 1, vH - i - 1), col);
+         else for (int x = 0; x < vW; x++) setPixelColorRaw(XY(x, vH - i - 1), col);
+         break;
+diff --git a/wled00/FXparticleSystem.h b/wled00/FXparticleSystem.h
+index afdf3708b..dbb4fce4d 100644
+--- a/wled00/FXparticleSystem.h
++++ b/wled00/FXparticleSystem.h
+@@ -196,6 +196,8 @@ public:
+   //note: some variables are 32bit for speed and code size at the cost of ram
+ 
+ private:
++  friend struct WfxParticles2D; // usermod custom_fx: takes the state of a system from the sandbox of an effect for one call
++  ParticleSystem2D() = default;
+   //rendering functions
+   void render();
+   [[gnu::hot]] void renderParticle(const uint32_t particleindex, const uint8_t brightness, const CRGBW& color, const bool wrapX, const bool wrapY);
+@@ -382,6 +384,8 @@ public:
+   bool perParticleSize; // if true, uses individual particle sizes from advPartProps if available (disabled when calling setParticleSize())
+ 
+ private:
++  friend struct WfxParticles1D; // usermod custom_fx: takes the state of a system from the sandbox of an effect for one call
++  ParticleSystem1D() = default;
+   //rendering functions
+   void render(void);
+   void renderParticle(const uint32_t particleindex, const uint8_t brightness, const CRGBW &color, const bool wrap);
+diff --git a/wled00/wled_effect.cpp b/wled00/wled_effect.cpp
+index 504c5cd24..bea310197 100644
+--- a/wled00/wled_effect.cpp
++++ b/wled00/wled_effect.cpp
+@@ -5,12 +5,6 @@ namespace wled {
+ 
+ static constexpr int USERMOD_INDEX_BASE = EFFECT_INDEX_NONE + 1;
+ 
+-// An effect added by a usermod. The link is kept here, so that core effects don't pay for it.
+-struct RuntimeEffect : Effect {
+-  RuntimeEffect* next = nullptr;
+-  RuntimeEffect(const char* data, effect_function fcn) : Effect(data, fcn) {}
+-};
+-
+ // The list only grows and never moves an effect, so pointers and indices stay valid
+ static RuntimeEffect* firstRuntimeEffect = nullptr;
+ 
+@@ -26,7 +20,7 @@ const Effect* Effects::at(int index) {
+   if (index < USERMOD_INDEX_BASE) return nullptr;
+   const RuntimeEffect* effect = firstRuntimeEffect;
+   while (effect && index-- > USERMOD_INDEX_BASE) effect = effect->next;
+-  return effect;
++  return effect && !effect->removed ? effect : nullptr;
+ }
+ 
+ // Lookup for input: a core effect that isn't compiled in selects the next one
+@@ -62,11 +56,14 @@ int Effects::getHighestIndex() {
+   return firstRuntimeEffect ? index : MODE_COUNT - 1;
+ }
+ 
+-// The core table, skipping empty slots, then the effects added by usermods
++// The core table, skipping empty slots, then the effects added by usermods, skipping removed ones
+ const Effect* Effects::next(const Effect* effect) {
+-  if (!isCoreEffect(effect)) return static_cast<const RuntimeEffect*>(effect)->next;
+-  while (++effect != std::end(coreTable.fx)) if (effect->data) return effect;
+-  return firstRuntimeEffect;
++  const RuntimeEffect* runtime = firstRuntimeEffect;
++  if (isCoreEffect(effect)) {
++    while (++effect != std::end(coreTable.fx)) if (effect->data) return effect;
++  } else runtime = static_cast<const RuntimeEffect*>(effect)->next;
++  while (runtime && runtime->removed) runtime = runtime->next;
++  return runtime;
+ }
+ 
+ // Number of effects before this one, or of all effects
+@@ -92,6 +89,11 @@ const Effect* Effects::addEffect(const char* data, effect_function fcn) {
+     DEBUG_PRINTF_P("WARNING: out of memory, could not add effect: %s\n", data);
+     return nullptr;
+   }
++  return addEffect(effect);
++}
++
++// Appends an effect that the caller owns
++const Effect* Effects::addEffect(RuntimeEffect* effect) {
+   RuntimeEffect** end = &firstRuntimeEffect;
+   while (*end) end = &(*end)->next;
+   *end = effect;

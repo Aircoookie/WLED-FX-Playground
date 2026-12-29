@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+	<meta name="theme-color" content="#222222">
+	<title>WLED FX Playground</title>
+	<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+	<h1><img alt="FX Playground" width="219" height="15" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEkAAAAFAgMAAAB0hylYAAAACVBMVEUAAAD///+YzIgE6vlpAAAAAXRSTlMAQObYZgAAAGBJREFUeNoFwbENhDAMBdCfyEiRK0eCHq68KWzpD5CCgSwq1oAKMSXvYaFp5r+t+1LCLEYDKP5bM88NZBeSCkyBeuM9rnmSLnRqQsRrReZWhF3oVMDMFc+huc/hI8po+AB+ZRHZb65ErQAAAABJRU5ErkJggg=="></h1>
+	<div id="tabs" role="tablist" aria-label="Open effects"></div>
+	<button type="button" id="btnAdd" title="New effect, open a file, examples" aria-label="Add an effect">+</button>
+	<span class="grow"></span>
+	<button type="button" id="btnAi" aria-label="Help for work with an AI">AI<span class="wide"> help</span></button>
+	<button type="button" id="btnFile" aria-label="Download"><span class="wide">Download</span><span class="narrow">&#x2193;</span></button>
+</header>
+<div class="menu" id="menuAdd" role="menu" hidden></div>
+<div class="menu" id="menuAi" role="menu" hidden>
+	<button type="button" role="menuitem" id="aiPrompt">Copy prompt for AI ...</button>
+	<button type="button" role="menuitem" id="aiPaste">Paste code ...</button>
+	<button type="button" role="menuitem" id="aiPicture">Save picture ...</button>
+</div>
+<div class="menu" id="menuFile" role="menu" hidden>
+	<button type="button" role="menuitem" id="dlSource">Source code (.cpp)</button>
+	<button type="button" role="menuitem" id="dlModule">Compiled effect (.wfx)</button>
+	<button type="button" role="menuitem" id="dlAll">All open effects (.cpp)</button>
+</div>
+<input type="file" id="filePick" accept=".cpp,.c,.cc,.hpp,.h,.ino,.txt,.wfx,.wasm" multiple hidden>
+
+<main data-pane="code">
+	<section id="paneCode" aria-label="Code">
+		<div id="edWrap"></div>
+		<div id="keys" aria-label="Extra keys" role="toolbar"></div>
+		<div id="info">
+			<ul id="problems" aria-label="Problems" hidden></ul>
+			<div id="help" aria-live="off"></div>
+		</div>
+		<div id="status" role="status"></div>
+	</section>
+
+	<section id="paneSide" aria-label="Preview and device">
+		<div class="card" id="cardPreview">
+			<div id="ledBox"><canvas id="leds" role="img" aria-label="Preview of the LEDs"></canvas></div>
+			<canvas id="history" role="img" aria-label="The last three seconds of the strip, newest at the bottom" hidden></canvas>
+			<div id="stopped" role="alert" hidden><span id="stoppedText"></span> <button type="button" id="btnAgain">Run again</button><button id="btnGoTo" type="button" hidden>Go to line</button></div>
+			<div class="row" id="transport">
+				<button type="button" id="btnPause" aria-pressed="false">Pause</button>
+				<button type="button" id="btnStep" title="Show the next frame">Next frame</button>
+				<button type="button" id="btnRestart" title="Start the effect from the beginning">Restart</button>
+				<label class="inline">Time <select id="speed"><option value=".1">0.1 x</option><option value=".25">0.25 x</option><option value=".5">0.5 x</option><option value="1" selected>1 x</option><option value="2">2 x</option><option value="4">4 x</option></select></label>
+			</div>
+			<p id="stats" class="note"></p>
+			<p id="hints" class="note" hidden></p>
+			<div class="row" id="layout" role="group" aria-label="LED layout">
+				<label class="check"><input type="radio" name="kind" id="layStrip"> Strip</label>
+				<label class="check"><input type="radio" name="kind" id="layMatrix"> Matrix</label>
+				<span id="stripSize"><input type="number" id="layLength" min="1" max="2048" aria-label="Number of LEDs"> LEDs</span>
+				<span id="matrixSize"><input type="number" id="layWidth" min="1" max="255" aria-label="Width in LEDs"> x <input type="number" id="layHeight" min="1" max="255" aria-label="Height in LEDs"></span>
+				<label class="inline" id="mapRow">Strip effect as <select id="layMap"><option value="0">pixels</option><option value="1">bar</option><option value="2">arc</option><option value="3">corner</option><option value="4">pinwheel</option></select></label>
+				<label class="check" id="historyRow"><input type="checkbox" id="layHistory"> Show the last 3 seconds</label>
+			</div>
+			<p id="layNote" class="note" hidden>According to its metadata this effect needs a matrix.</p>
+			<div id="controls" role="group" aria-label="Settings of the effect"></div>
+			<div class="row" id="soundRow">
+				<label class="inline">Sound <select id="sound"></select></label>
+				<input type="file" id="soundFile" accept="audio/*" hidden>
+			</div>
+			<div class="row"><button type="button" id="btnReset" class="small">Reset settings</button></div>
+		</div>
+
+		<div class="card" id="cardDevice">
+			<h2>Device <small id="devState">No device</small></h2>
+			<form id="devConnect" class="row">
+				<input type="text" id="devAddress" placeholder="Address of the WLED device" aria-label="Address of the WLED device" autocapitalize="off" autocomplete="off" spellcheck="false">
+				<button type="submit">Connect</button>
+				<p id="devNote" class="note"></p>
+			</form>
+			<div id="devOn" hidden>
+				<div class="row"><b id="devName"></b> <span id="devInfo" class="note"></span><button type="button" class="small" id="devSize" title="Use the number of LEDs of this segment in the preview" hidden></button><span class="grow"></span><button type="button" class="small" id="devOff">Disconnect</button></div>
+				<div class="row">
+					<button type="button" id="devTry" class="main" title="Runs until the next restart, nothing is stored">Try on device</button>
+					<button type="button" id="devSave" title="Stores the effect with its source code on the device">Save on device</button>
+					<label class="inline" id="devSegmentRow">Segment <select id="devSegment"></select></label>
+				</div>
+				<div class="row">
+					<label class="check"><input type="checkbox" id="devLive"> Send every working version</label>
+					<label class="check"><input type="checkbox" id="devSliders" checked> Same settings as the preview</label>
+					<label class="check"><input type="checkbox" id="devWatch"> Show the real LEDs</label>
+				</div>
+				<p id="devTime"></p>
+				<canvas id="devLeds" role="img" aria-label="Picture of the real LEDs" hidden></canvas>
+				<table aria-label="Custom effects on the device"><tbody id="devList"></tbody></table>
+				<p id="devNone" class="note">No custom effects on this device yet.</p>
+			</div>
+			<p id="devMessage" role="status"></p>
+		</div>
+	</section>
+</main>
+<nav id="panes" aria-label="Views">
+	<button type="button" data-show="code">Code</button><button type="button" data-show="preview">Preview</button><button type="button" data-show="device">Device</button>
+</nav>
+
+<dialog id="dlgPrompt" aria-labelledby="dlgPromptTitle">
+	<h2 id="dlgPromptTitle">Prompt for an AI chat</h2>
+	<p>Describe the effect, copy the prompt, and send it to any AI chat. Then put the answer back with "Paste code".</p>
+	<textarea id="promptWish" rows="4" aria-label="What should the effect look like, or what should change?" placeholder="What should the effect look like, or what should change?"></textarea>
+	<div class="row">
+		<label class="check"><input type="checkbox" id="promptSource" checked> My current code</label>
+		<label class="check"><input type="checkbox" id="promptNumbers" checked> Messages and measurements</label>
+		<label class="check"><input type="checkbox" id="promptApi" checked> Reference of all functions</label>
+	</div>
+	<details><summary id="promptSize">Text that is copied</summary><pre id="promptText" tabindex="0"></pre></details>
+	<p class="note">Nothing is sent by this page. The address of your device is never part of the text.</p>
+	<div class="row end"><button type="button" data-close>Close</button><button type="button" id="promptCopy" class="main">Copy</button></div>
+</dialog>
+
+<dialog id="dlgPaste" aria-labelledby="dlgPasteTitle">
+	<h2 id="dlgPasteTitle">Paste code</h2>
+	<p>Paste the whole answer of the AI, or any C++ effect. The largest code block is used.</p>
+	<textarea id="pasteText" rows="10" spellcheck="false" aria-label="Text with code"></textarea>
+	<p id="pasteNote" class="note" role="status"></p>
+	<div class="row end"><button type="button" data-close>Cancel</button><button type="button" id="pasteNew">Open as new effect</button><button type="button" id="pasteReplace" class="main">Replace current code</button></div>
+</dialog>
+
+<dialog id="dlgPicture" aria-labelledby="dlgPictureTitle">
+	<h2 id="dlgPictureTitle">Picture of the effect</h2>
+	<p>It shows an AI what your effect looks like. Copy it with a right click or a long press, or save it, and add it to your message.</p>
+	<img id="picture" alt="Frames of the effect with their time">
+	<div class="row end"><button type="button" data-close>Close</button><button type="button" id="pictureSave" class="main">Save as PNG</button></div>
+</dialog>
+
+<dialog id="dlgReference" aria-labelledby="dlgReferenceTitle">
+	<div class="row"><h2 id="dlgReferenceTitle">Functions for effects</h2><small id="refCount" role="status"></small><span class="grow"></span><button type="button" data-close>Close</button></div>
+	<input type="text" id="refSearch" placeholder="Search, for example: blur, random, palette" aria-label="Search" autocapitalize="off" autocomplete="off" spellcheck="false">
+	<div id="refList"></div>
+</dialog>
+<div id="toast" role="status"></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

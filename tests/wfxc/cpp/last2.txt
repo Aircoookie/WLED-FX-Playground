@@ -1,0 +1,48 @@
+=== constant from a lambda that is called at once
+void mode_t() { int k = S; const int x = [&]() { int r = 0; for (int i = 0; i < 5; i++) r += k * i; return r; }(); out(0, x); const float f = [](int a) { return a * 0.5f; }(k); outf(1, f); }
+=== lambda in a method, [&] and [this]
+struct P { int a = 3; int m(int k) { auto f = [&](int x) { a += x; return a * k; }; auto g = [this](int x) { return a + x; }; return f(2) * 1000 + g(1); } }; void mode_t() { P p; out(0, p.m(S)); out(1, p.a); }
+=== lambda in a method, [=] uses the object itself
+struct P { int a = 3; int m(int k) { auto f = [=](int x) { return a * k + x; }; a = 10; return f(1); } }; void mode_t() { P p; out(0, p.m(5)); }
+=== nested lambdas, by value of a value
+void mode_t() { int a = 1; auto f = [=]() { auto g = [=]() { return a * 10; }; return g() + a; }; a = 7; out(0, f()); }
+=== nested lambdas, by reference
+void mode_t() { int a = 1; auto f = [&]() { auto g = [&]() { a *= 10; return a; }; return g() + a; }; a = 7; out(0, f()); out(1, a); }
+=== lambda with default arguments and returned reference
+void mode_t() { int t[4] = {1, 2, 3, 4}; auto at = [&](int i = 2) -> int& { return t[i]; }; at() = 30; at(1) += 5; out(0, t[2]); out(1, t[1]); auto v = at(0); v = 9; out(2, t[0]); }
+=== lambda that returns a struct
+struct P { int a, b; }; void mode_t() { auto mk = [](int x) { return P{x, x * 2}; }; P p = mk(4); out(0, mk(5).b + p.a); auto q = mk(S); q.a++; out(1, q.a); }
+=== lambda by value keeps the value of the time of its creation, in a loop
+void mode_t() { int s = 0; for (int i = 0; i < 4; i++) { int k = i * 3; auto f = [k, i]() { return k * 10 + i; }; k = 100; s = s * 7 + f(); } out(0, s); }
+=== lambda captures a struct by value and one by reference
+struct P { int a, b; }; void mode_t() { P p{1, 2}, q{3, 4}; auto f = [p, &q](int x) { q.a += p.a + x; return p.b; }; p.a = 50; out(0, f(5)); out(1, q.a); out(2, f(1)); out(3, q.a); }
+=== lambda captures a reference by value
+void mode_t() { int a = 5; int& r = a; auto f = [r]() { return r; }; auto g = [&r]() { return ++r; }; a = 8; out(0, f()); out(1, g()); out(2, a); }
+=== lambda with [=] and a parameter reference
+int h(int& r) { auto f = [=]() { return r + 1; }; r = 50; return f(); } void mode_t() { int a = 5; out(0, h(a)); out(1, a); }
+=== lambda with [=] and a loop variable of an outer loop
+void mode_t() { int s = 0; for (int y = 0; y < 3; y++) { auto idx = [=](int x) { return x + y * 10; }; for (int x = 0; x < 3; x++) s = s * 3 + idx(x); } out(0, s); }
+=== lambda init capture with an expression
+void mode_t() { int a = 5; auto f = [b = a * 2, c = 1.5f]() mutable { b++; return b * c; }; a = 0; outf(0, f()); outf(1, f()); }
+=== lambda passed to a function by template reference
+template<class F> void each(int n, F&& f) { for (int i = 0; i < n; i++) f(i); } void mode_t() { int s = 0; each(4, [&](int i) { s = s * 10 + i; }); out(0, s); }
+=== lambda passed to a function by const reference
+template<class F> int apply(const F& f, int n) { return f(n) + f(n + 1); } void mode_t() { int k = 3; out(0, apply([&](int i) { return i * k; }, 5)); auto g = [k](int i) { return i - k; }; out(1, apply(g, 2)); }
+=== early return in lambda inside loops
+void mode_t() { int t[5] = {4, 8, 15, 16, 23}; auto find = [&](int v) { for (int i = 0; i < 5; i++) if (t[i] == v) return i; return -1; }; out(0, find(15)); out(1, find(5)); out(2, find(23)); }
+=== constants from constexpr arrays
+constexpr uint8_t T[] = {1, 2, 3, 4}; constexpr int N = sizeof(T) / sizeof(T[0]); static int g[N]; void mode_t() { int l[N + 1] = {}; out(0, sizeof(g) + sizeof(l)); switch (S & 7) { case N - 4: out(1, 5); break; default: out(1, 6); } }
+=== constants from elements of constexpr arrays
+constexpr uint8_t T[] = {1, 2, 3, 4}; static uint8_t g[T[2]]; void mode_t() { out(0, sizeof(g)); switch (S) { case T[1] * 64: out(1, 5); break; default: out(1, 6); } }
+=== struct with arrays of structs by value through functions
+struct A { uint8_t v[3]; }; struct B { A a[2]; int16_t s; }; B mk(int k) { B b = {}; b.a[1].v[2] = k; b.s = -k; return b; } int sum(B b) { b.a[1].v[2]++; return b.a[1].v[2] + b.s; } void mode_t() { B b = mk(300); out(0, sum(b)); out(1, b.a[1].v[2]); B c = b; c.a[0] = b.a[1]; out(2, c.a[0].v[2] + b.a[0].v[2]); }
+=== comma in for, two variables with different steps
+void mode_t() { int s = 0; for (int i = 0, j = 10; i < j; i++, j -= 2) s = s * 5 + i * j; out(0, s); for (uint8_t a = 250, b = 3; a > 10; a += 3, b++) s += a * b; out(1, s); }
+=== negative modulo, division and shifts
+void mode_t() { int a = -int(S) - 5; out(0, a % 7); out(1, a / 7); out(2, a >> 2); out(3, uint32_t(a) >> 28); out(4, a % 8); out(5, a / 8); out(6, -a % 16); int8_t b = a; out(7, b / 3); out(8, uint8_t(b) / 3); out(9, (b >> 1) & 0xFF); }
+=== pointer into the middle, negative index, difference
+void mode_t() { int16_t t[6] = {1, 2, 3, 4, 5, 6}; int16_t* p = t + 4; out(0, p[-2]); out(1, *(p - 3)); out(2, p - t); out(3, &t[1] - p); out(4, *--p); out(5, *p++ + *p); const int16_t* e = t + 6; int s = 0; for (const int16_t* q = t; q != e; ++q) s = s * 7 + *q; out(6, s); out(7, p > t); out(8, (uint8_t*)p - (uint8_t*)t); }
+=== bool from numbers and pointers
+void mode_t() { bool a = S; bool b = 0.3f; bool c = &a; uint8_t d = 256 * (S > 5); bool e = d; a += 5; b -= 1; out(0, a); out(1, b); out(2, c); out(3, e); bool f = S & 0x80; out(4, f + f + 1); a = a - 1; out(5, a); a |= 6; out(6, a); a ^= 1; out(7, a); }
+=== switch without braces, nested, default in the middle
+void mode_t() { int r = 0; for (int i = -1; i < 6; i++) { switch (i) { case 0: r += 1; default: r += 10; break; case 3: r += 100; case 4: switch (r & 1) { case 0: r += 7; break; case 1: r += 9; } } r = r * 3; } out(0, r); switch (S) case 128: out(1, 5); }

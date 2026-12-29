@@ -1,0 +1,182 @@
+=== conditional operator in #if
+#if 0 ? 0 : 1
+#define RES 1
+#else
+#define RES 2
+#endif
+void mode_t() { out(0, RES); }
+=== conditional operator in #if, second
+#define COUNT 5
+#if (COUNT > 3 ? 1 : 0) == 1
+#define RES 1
+#else
+#define RES 2
+#endif
+void mode_t() { out(0, RES); }
+=== 64 bit arithmetic in #if
+#if (1 << 31) > 0
+#define RES 1
+#else
+#define RES 2
+#endif
+#if 0xFF000000 & 0x80000000
+#define RE2 1
+#else
+#define RE2 2
+#endif
+#if (0xFF000000 & 0x80000000) == 0x80000000
+#define RE3 1
+#else
+#define RE3 2
+#endif
+#if 4294967296 / 2 == 2147483648
+#define RE4 1
+#else
+#define RE4 2
+#endif
+#if 100000 * 100000 > 0
+#define RE5 1
+#else
+#define RE5 2
+#endif
+void mode_t() { out(0, RES); out(1, RE2); out(2, RE3); out(3, RE4); out(4, RE5); }
+=== character in #if
+#if 'A' == 65
+#define RES 1
+#else
+#define RES 2
+#endif
+void mode_t() { out(0, RES); }
+=== unsigned compare in #if
+#if -1 > 0u
+#define RES 1
+#else
+#define RES 2
+#endif
+void mode_t() { out(0, RES); }
+=== division in #if
+#if 7 / 2 == 3 && -7 / 2 == -3 && -7 % 3 == -1 && (1 ? 2 : 3) == 2
+#define RES 1
+#else
+#define RES 2
+#endif
+void mode_t() { out(0, RES); }
+=== elif chain and nested
+#define V 3
+#if V == 1
+#define RES 1
+#elif V == 3
+#if defined V && !defined(ZZ)
+#define RES 33
+#else
+#define RES 34
+#endif
+#elif V == 3
+#define RES 4
+#else
+#define RES 5
+#endif
+void mode_t() { out(0, RES); }
+=== elifdef
+#define V 3
+#ifdef Q
+#define RES 1
+#elifdef V
+#define RES 2
+#else
+#define RES 3
+#endif
+void mode_t() { out(0, RES); }
+=== macro arguments and nesting
+#define ADD(a, b) ((a) + (b))
+#define MUL(a, b) a * b
+#define TW(x) ADD(x, x)
+void mode_t() { out(0, ADD(1, 2) * 3); out(1, MUL(1 + 2, 3)); out(2, TW(TW(2))); out(3, ADD(ADD(1, (2, 3)), 4)); int i = 1; out(4, TW(i++)); out(5, i); }
+=== recursive macro names
+#define f(x) f(x + 1)
+#define A1 B1
+#define B1 A1
+int (f)(int x) { return x; } void mode_t() { int A1 = 4; out(0, f(1)); out(1, B1); }
+=== stringify and paste
+#define STR(x) #x
+#define XSTR(x) STR(x)
+#define CAT(a, b) a##b
+#define XCAT(a, b) CAT(a, b)
+#define NUM 12
+void mode_t() { int CAT(va, r) = 5; out(0, var); const char* s = STR(a + "b\n"); for (int i = 0; i < 9; i++) out(10 + i, s[i]); const char* t = XSTR(NUM); out(1, t[0]); out(2, STR(NUM)[0]); out(3, CAT(1, 2) + 1); int XCAT(x, NUM) = 7; out(4, x12); out(5, CAT(0, 17)); out(6, CAT(0x, FF)); out(7, sizeof(STR(  a   b  ))); }
+=== variadic macros
+#define V1(...) sum(__VA_ARGS__)
+#define V2(a, ...) (a + sum(__VA_ARGS__))
+int sum(int a = 0, int b = 0, int c = 0) { return a * 100 + b * 10 + c; } void mode_t() { out(0, V1(1, 2, 3)); out(1, V1()); out(2, V2(5, 1, 2)); }
+=== variadic opt
+#define V2(a, ...) sum(a __VA_OPT__(,) __VA_ARGS__)
+#define V3(a, ...) sum(a, ##__VA_ARGS__)
+int sum(int a = 0, int b = 0, int c = 0) { return a * 100 + b * 10 + c; } void mode_t() { out(0, V2(1)); out(1, V2(1, 2)); out(2, V3(1)); out(3, V3(1, 2)); }
+=== object macro with parentheses and function-like not called
+#define P0 (1 + 2)
+#define F0() 9
+#define F1(x) (x)
+int g(int F1) { return F1 * 2; } void mode_t() { out(0, P0 * 2); out(1, F0()); out(2, g(4)); int F0 = 3; out(3, F0); }
+=== macro spans lines and undef
+#define BIG(a, b) \
+  do { out(a, b); \
+       out(a + 1, b + 1); } while (0)
+void mode_t() { BIG(0, 5);
+#undef BIG
+#define BIG 7
+out(5, BIG); if (S) out(6, 1); else out(6, 2); }
+=== __LINE__ and __COUNTER__
+void mode_t() { out(0, __LINE__);
+out(1, __LINE__); }
+=== macro argument with commas in brackets
+#define F1(x) x
+struct P { int a, b; }; void mode_t() { P p = F1((P{1, 2})); out(0, p.b); int t[] = F1({4) , 5}; out(1, t[1]); }
+=== empty macro arguments
+#define F2(a, b) (0 a + 0 b)
+void mode_t() { out(0, F2(, +3)); out(1, F2(+1,)); out(2, F2(,)); }
+=== macro redefinition of prelude constant
+#define SPEED_FORMULA_L (5U + (50U*(255U - SEGMENT.speed))/60)
+#define MIN_(a, b) ((a) < (b) ? (a) : (b))
+void mode_t() { out(0, SPEED_FORMULA_L); out(1, MIN_(3, 4) + 1); }
+=== define with a value used in #if, comparison of names
+#define MODE_A 1
+#define MODE_B 2
+#define MODE MODE_B
+#if MODE == MODE_A
+void mode_t() { out(0, 1); }
+#elif MODE == MODE_B
+void mode_t() { out(0, 2); }
+#endif
+=== unknown name in #if is 0, true and false
+#if UNKNOWN_NAME || !defined(X1) && true && !false
+void mode_t() { out(0, 1); }
+#else
+void mode_t() { out(0, 2); }
+#endif
+=== trailing tokens in #if
+#if 1 1
+void mode_t() { out(0, 1); }
+#else
+void mode_t() { out(0, 2); }
+#endif
+=== hex and suffix in #if
+#if 0x10UL == 16 && 1'000 == 1000 && 010 == 8 && 0b11 == 3
+void mode_t() { out(0, 1); }
+#else
+void mode_t() { out(0, 2); }
+#endif
+=== comment in directive
+#define VAL 5 // five
+#define VA2 6 /* six */ + 1
+#if VAL == 5 /* yes */ // no
+void mode_t() { out(0, VAL + 1); out(1, VA2); }
+#endif
+=== directive inside a macro call
+#define F1(x) (x)
+void mode_t() { out(0, F1(
+#if 1
+ 5
+#else
+ 6
+#endif
+)); }

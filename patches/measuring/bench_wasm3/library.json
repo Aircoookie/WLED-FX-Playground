@@ -1,0 +1,1 @@
+{ "name": "bench_wasm3", "build": { "libArchive": false, "flags": "-O3 -DESP32 -DM3_HAS_TAIL_CALL=0 -Dd_m3MaxFunctionStackHeight=512 -Dd_m3CodePageAlignSize=4096 -Dd_m3VerboseErrorMessages=0 -Dd_m3LogOutput=0 -Wno-error -I../custom_fx" } }

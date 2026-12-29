@@ -1,0 +1,33 @@
+Templates: values, choice of a version
+
+=== values of template arguments
+constexpr int sq2(int x) { return x * x; } enum Kind { K1, K2, K3 }; template<int N> int f() { return N; } template<int A1, bool B1 = (A1 > 2), int C1 = A1 < 3 ? 7 : 9> int g() { return A1 + B1 * 100 + C1 * 1000; } template<Kind K> int h() { return K == K2 ? 5 : 6; }
+void mode_t() { constexpr int n = 4; out(0, f<sq2(2)>()); out(1, f<(3 > 2 ? 4 : 0)>()); out(2, f<3 | 4>()); out(3, f<n == 4>()); out(4, f<n ? 8 : 9>()); out(5, f<(n > 2) + (n >> 1)>()); out(6, g<3>()); out(7, g<1>()); out(8, g<1, true>()); out(9, g<n, n != 4, n & 6>()); out(10, h<K2>()); out(11, h<Kind(2)>()); out(12, f<sizeof(int) * 2>()); out(13, f<n < 3>()); out(14, f<-n>()); out(15, f<!n || n == 4>()); }
+=== comparison that looks like a template argument
+template<int N> int f() { return N; } void mode_t() { int f2 = S, k = 3; out(0, f2 < k); out(1, f2 < k || k > (4)); if (f2 < k && k > (2)) out(2, 1); bool b = f2 < k, c = k > (2); out(3, b); out(4, c); }
+=== struct with values in the template arguments
+template<class T, int N = 2 + 2> struct Ring { T d[N]; int pos = 0; void put(T v) { d[pos] = v; pos = (pos + 1) % N; } T sum() const { T s = 0; for (int i = 0; i < N; i++) s += d[i]; return s; } }; constexpr int half(int n) { return n / 2; }
+void mode_t() { Ring<int> r{}; for (int i = 0; i < 10; i++) r.put(i); out(0, r.sum()); Ring<uint8_t, half(6)> q{}; for (int i = 0; i < 10; i++) q.put(i * 50); out(1, q.sum()); Ring<int, (3 > 2 ? 5 : 1)> w{}; w.put(9); out(2, sizeof(w)); Ring<Ring<int, 2>, 2> z{}; out(3, sizeof(z)); }
+=== minimum with a given type
+void mode_t() { out(0, std::min<uint8_t>(200, 300)); out(1, std::max<int>(3, S / 16.2f) * 10); out(2, std::min<int>(S, 300)); outf(3, std::max<float>(S, 1.5f)); out(4, std::min(S, I)); out(5, std::max<int8_t>(200, 3)); }
+=== choice of a function for an object that becomes a number
+struct Sy { uint8_t v; operator int() const { return v; } }; enum Ey : uint8_t { yA, yB }; static int f(int64_t) { return 1; } static int f(const int &) { return 2; } static int g(int16_t) { return 1; } static int g(int) { return 2; } static int h(int) { return 1; } static int h(const uint8_t &) { return 2; } static int k(float) { return 1; } static int k(const int &) { return 2; } static int k(const char *) { return 3; }
+void mode_t() { Sy s{4}; Ey e = yB; out(0, f(s)); out(1, g(s)); out(2, h(e)); out(3, h(int(e))); out(4, k(s)); out(5, g(e)); }
+=== type of the result from decltype
+template<class V1, class V2> auto add(V1 a, V2 b) -> decltype(a + b) { return a + b; } template<class V1> auto first(V1 &t) -> decltype(t[0]) { return t[0]; } static auto twice(int v) -> decltype(v) { return v * 2; } static auto half(const uint8_t &v) -> decltype(v / 2) { return v / 2; }
+void mode_t() { outf(0, add(1, 2.5f)); out(1, add(uint8_t(200), uint8_t(100))); int t[2] = {4, 5}; first(t) = 9; out(2, t[0]); out(3, twice(S)); out(4, half(200)); }
+=== decltype of elements and references
+struct P1 { int x; uint8_t y; }; void mode_t() { int t[2] = {1, 2}; decltype(t[0]) v = t[1]; v = 9; out(0, t[1]); int a = 3, b = 4; int &r = a; decltype(r) q = b; q = 7; out(1, b); decltype((a)) w = a; w++; out(2, a); decltype(a) c = a; c = 50; out(3, a); P1 p{5, 6}; decltype(p.y) y = 300; out(4, y); decltype(p) p2 = p; p2.x = 1; out(5, p.x); int *z = t; decltype(*z) u = *z; u = 77; out(6, t[0]); decltype(a + 1) s = a; s = 0; out(7, a); decltype(p.y + 1) k = 300; out(8, k); auto f = [](int &m, uint8_t n) { decltype(m) i = m; i++; decltype(n) j = 260; return j; }; out(9, f(a, 1)); out(10, a); }
+=== template that calls itself with another value
+template<int N> int fac() { if constexpr (N <= 1) return 1; else return N * fac<N - 1>(); } template<int N> struct Pw { static int of(int v) { if constexpr (N == 0) return 1; else return v * Pw<N - 1>::of(v); } }; void mode_t() { out(0, fac<6>()); out(1, Pw<3>::of(S & 7 | 2)); }
+=== the name of a struct template inside of the template
+template<int N> struct Pw { static int of(int v) { if constexpr (N == 0) return 1; else return v * Pw<N - 1>::of(v); } }; template<class T1, int N> struct Vec { T1 d[N]; T1 sum() const { T1 s = 0; for (int i = 0; i < N; i++) s += d[i]; return s; } Vec scaled(int k) const { Vec r = *this; for (int i = 0; i < N; i++) r.d[i] = d[i] * k; return r; } template<class V2> Vec<V2, N> as() const { Vec<V2, N> r; for (int i = 0; i < N; i++) r.d[i] = d[i]; return r; } Vec<T1, N + 1> with(T1 v) const { Vec<T1, N + 1> r{}; for (int i = 0; i < N; i++) r.d[i] = d[i]; r.d[N] = v; return r; } };
+void mode_t() { out(0, Pw<3>::of(S & 7 | 2)); Vec<uint8_t, 3> a{{100, 90, 80}}; out(1, a.sum()); out(2, a.scaled(2).sum()); out(3, a.as<int>().sum()); out(4, a.with(5).with(6).sum()); out(5, sizeof(a.with(5).with(6))); out(6, a.as<int>().scaled(3).with(1000).sum()); }
+=== template struct with unnamed type
+template<int, typename = uint8_t> struct Rg { int v = 3; };
+template<typename, int N> struct Buf { int v = N; };
+void mode_t() { Rg<5> r; Buf<uint8_t, 4> b; Buf<int, 7> c; out(0, r.v); out(1, b.v); out(2, c.v); out(3, sizeof(Rg<5, int>)); }
+=== function templates with unnamed parameters
+template<typename, typename T> int f(T v) { static int n = 0; n++; return n * 10 + sizeof(T); }
+template<int, int N = 3> int g() { static int n = N; return n++; }
+void mode_t() { out(0, f<int>(3)); out(1, f<float>(3)); out(2, f<int>(3)); out(3, f<int>((uint8_t)3)); out(4, g<1>()); out(5, g<2>()); out(6, g<1>()); out(7, g<1, 8>()); }

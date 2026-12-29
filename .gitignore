@@ -1,0 +1,11 @@
+node_modules/
+tmp/
+*.new
+.DS_Store
+*.log
+__pycache__/
+
+# Flash images and settings of devices contain Wi-Fi passwords
+device-backups/
+cfg.json
+wsec.json

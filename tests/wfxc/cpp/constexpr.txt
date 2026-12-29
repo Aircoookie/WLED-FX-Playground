@@ -1,0 +1,32 @@
+=== constexpr variable with ?: as size
+constexpr int m = 5 > 3 ? 2 : 1; static uint8_t g[m]; void mode_t() { uint8_t d[m]; out(0, sizeof(d) + sizeof(g) * 10); }
+=== local constexpr variable with ?: as size
+void mode_t() { constexpr int m = 5 > 3 ? 2 : 1; uint8_t d[m]; out(0, sizeof(d)); }
+=== case with ?:
+void mode_t() { switch (S) { case (3 > 2 ? 128 : 0): out(0, 1); break; default: out(0, 2); } }
+=== enum with ?:
+enum { A = 3 > 2 ? 5 : 1, B2 }; void mode_t() { out(0, A); out(1, B2); }
+=== template argument with ?:
+template<int N> int f() { return N; } void mode_t() { out(0, f<(3 > 2 ? 4 : 0)>()); }
+=== static_assert with ?:
+static_assert((3 > 2 ? 1 : 0) == 1, "x"); void mode_t() { out(0, 1); }
+=== bit field with ?:
+struct P { int a : (3 > 2 ? 5 : 1); int b : 3; }; void mode_t() { P p = {17, 1}; out(0, p.a); }
+=== default template argument
+template<int N = 3> int f() { return N; } void mode_t() { out(0, f<>() + f<5>()); }
+=== size with && and ||
+void mode_t() { uint8_t a[(3 > 2 && 4 > 3) + 1], b[(3 > 4 || 1) + 2]; out(0, sizeof(a) * 10 + sizeof(b)); }
+=== constexpr function in several places
+constexpr int sq2(int x) { return x * x; } constexpr int m = sq2(4); static uint8_t g[m]; enum { E = sq2(3) }; template<int N> int f() { return N; } void mode_t() { switch (S) { case sq2(3): break; case sq2(8) * 2: out(1, 7); } out(0, sizeof(g) + E); out(2, f<sq2(2)>()); }
+=== constexpr function with a loop
+constexpr int su(int n) { int s = 0; for (int i = 0; i < n; i++) s += i; return s; } constexpr int m = su(5); void mode_t() { uint8_t d[m]; out(0, sizeof(d)); out(1, su(S)); }
+=== constexpr array filled by a function
+struct Tb { uint8_t v[8]; }; constexpr Tb mk() { Tb t = {}; for (int i = 0; i < 8; i++) t.v[i] = i * i + 200; return t; } constexpr Tb tb = mk(); void mode_t() { for (int i = 0; i < 8; i++) out(i, tb.v[i]); out(9, tb.v[S & 7]); }
+=== constexpr values computed from floats
+constexpr float k = 0.1f * 3; constexpr int n = k * 100; constexpr uint8_t t[] = {(uint8_t)(k * 10), (uint8_t)n}; void mode_t() { outf(0, k); out(1, n); out(2, t[S & 1]); out(3, t[1]); }
+=== constexpr struct with constructor
+struct P { int a, b; constexpr P(int x) : a(x), b(x * 2) {} constexpr int sum() const { return a + b; } }; constexpr P p(4); constexpr int s = p.sum(); static uint8_t g[p.b]; void mode_t() { out(0, s); out(1, sizeof(g)); out(2, p.a); }
+=== const global used before in another one
+const int a = 5; const int b = a * 2; int c = b + 1; const int t[b] = {a, b}; void mode_t() { out(0, c); out(1, t[1]); out(2, sizeof(t)); }
+=== const local table of const values
+void mode_t() { const uint8_t a = 7; const uint8_t t[] = {a, (uint8_t)(a * 2), 3}; out(0, t[S & 1]); out(1, t[0]); static const uint8_t u[] = {a, 9}; out(2, u[S & 1]); }

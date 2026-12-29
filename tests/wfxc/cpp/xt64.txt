@@ -1,0 +1,4 @@
+=== 24 memcpy from a 64-bit constant
+void mode_t() { const uint64_t v = 0x1122334455667788ULL; uint32_t p[2]; memcpy(p, &v, 8); out(0, p[0]); out(1, p[1]); }
+=== 24b the constant alone
+void mode_t() { out(0, 0x55667788); out(1, 0x11223344); out(2, 0x55667788); }

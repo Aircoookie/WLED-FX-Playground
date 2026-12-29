@@ -1,0 +1,14 @@
+=== function template with explicit and deduced types
+template<class Res, class A> Res conv(A a) { return Res(a) + Res(1); } void mode_t() { out(0, conv<uint8_t>(255)); out(1, conv<int>(uint8_t(255))); outf(2, conv<float>(3)); out(3, conv<int8_t>(127)); out(4, conv<int>(3.7f)); }
+=== function template chooses type by result
+template<class T> T half(T x) { return x / 2; } void mode_t() { out(0, half(7)); outf(1, half(7.0f)); out(2, half<uint8_t>(300)); out(3, half(uint8_t(255)) + half(-7)); outf(4, half<float>(7)); }
+=== function template with two template parameters and a mixed result
+template<class A, class B> auto add(A a, B b) -> decltype(a + b) { return a + b; } void mode_t() { outf(0, add(1, 2.5f)); out(1, add(uint8_t(200), uint8_t(100))); }
+=== function template with auto result
+template<class A, class B> auto add(A a, B b) { return a + b; } void mode_t() { outf(0, add(1, 2.5f)); out(1, add(uint8_t(200), uint8_t(100))); out(2, add(-1, 1u) == 0); }
+=== function with auto result and several returns
+auto pick(int x) { if (x > 3) return 5; return x; } auto fl(int x) { return x * 0.5f; } void mode_t() { out(0, pick(S) + pick(1)); outf(1, fl(5)); }
+=== recursion through templates
+template<int N> int fac() { if constexpr (N <= 1) return 1; else return N * fac<N - 1>(); } void mode_t() { out(0, fac<6>()); }
+=== template struct specialised by value
+template<int N> struct Fib { static constexpr int v = N * 3; }; void mode_t() { out(0, Fib<4>::v); }

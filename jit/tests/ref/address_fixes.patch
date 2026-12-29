@@ -1,0 +1,20 @@
+--- wfx_jit.cpp
++++ wfx_jit.cpp
+@@ -558,7 +558,7 @@
+       if (ea + size <= memMin) {
+         uint32_t e = ea + WFX_HDR;
+         if (memOk(op, e)) { rs = 2; o = e; return; }
+-        rs = allocT(); addi(rs, 2, e); pin |= 1u << rs; o = 0; return;
++        rs = allocT(); pin |= 1u << rs; if (addiOk(e)) addi(rs, 2, e); else { li(rs, e); add(rs, rs, 2); } o = 0; return;
+       }
+     }
+     int ra = reg(a);
+@@ -566,7 +566,7 @@
+     int t = freeTemp(ra) && ra != keep ? ra : allocT(); pin |= 1u << t;
+     if (off <= OFF_FOLD && memOk(op, off + WFX_HDR)) o = off + WFX_HDR;
+     else {
+-      if (addiOk(off) ) addi(t, ra, off); else { li(t, off); add(t, t, ra); }
++      if (addiOk(off) ) addi(t, ra, off); else { if (t == ra) { t = allocT(); pin |= 1u << t; } li(t, off); add(t, t, ra); }
+       ra = t; o = WFX_HDR;
+     }
+     rrr(0x630000, t, ra, lim);                                // MINU: anything outside ends in the guard area

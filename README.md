@@ -1,2 +1,69 @@
-# WLED-FX-Playground
-Proof-of-Concept for a performant dynamic effect editor in WLED
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+    <img src="docs/logo-light.png" alt="WLED FX Playground" width="585">
+  </picture>
+</p>
+
+Write [WLED](https://github.com/wled/WLED) effects in C++ in your browser, see them at once, and run them on an ESP32 without flashing new firmware.
+
+The browser compiles the effect to a small WebAssembly file. The ESP32 runs this file in a sandbox, either in an interpreter or translated to machine code on the chip.
+
+> [!WARNING]
+> **This is a proof of concept.** An AI system (Claude) wrote the code, and no person has reviewed all of it. The sandbox has had **no independent security review**, so don't install the firmware on devices that matter, and only run effects from people you trust.
+
+## Quick start
+
+**Without a device:** download [`editor/fxedit.htm`](editor/fxedit.htm) and open it in a browser. Everything works except uploading to a device.
+
+**With an ESP32:**
+
+1. Back up your settings and presets, then install a build from [`firmware/`](firmware) at `http://<address>/update`. If WLED says that the release name does not match, tick the box to ignore that.
+
+   | Board | File |
+   |---|---|
+   | ESP32, 4 MB | `esp32dev_interpreter.bin` |
+   | ESP32-C3, 4 MB | `esp32c3dev_interpreter.bin` |
+   | ESP32-S3, 8 MB flash or more, octal PSRAM, LED strips (never run on a board) | `esp32s3_8MB_opi_interpreter.bin` |
+   | ESP32-S3, 8 MB flash, octal PSRAM, HUB75 matrix | `esp32s3_8MB_opi_hub75_interpreter.bin` |
+   | ESP32-S3, 16 MB flash, octal PSRAM, HUB75 matrix | `esp32s3_16MB_opi_hub75_interpreter.bin` |
+   | ESP32-C6, 4 MB (never run on a board) | `esp32c6dev_4MB_interpreter.bin` |
+
+   The `_compiler.bin` files for ESP32 and S3 use machine code instead. They are faster but more experimental.
+2. Upload the editor page [`editor/fxedit.htm.gz`](editor/fxedit.htm.gz) at `http://<address>/edit`.
+3. Open `http://<address>/fxedit.htm`, choose an example with **+** and click **Try on device**.
+
+**With an AI:** [Write effects with AI](ai/write-effects-with-ai.md) explains the ways for chatbots, coding agents and MCP.
+
+**From source:** see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Features
+
+- **Code like in `FX.cpp`:** 212 of WLED's 219 built-in effects compile, including all 31 particle effects. 210 of them draw exactly the same pictures in the simulator as WLED's own code.
+- **Live preview** for strips and matrices, drawn by WLED's own code, with sliders, colors, palettes and simulated sound. It also works offline.
+- **Small editor:** one HTML file (226 kB compressed) with syntax highlighting, completion and help for each function. It needs no HTTPS and loads nothing from the internet.
+- **On the device:** try an effect in RAM, upload it while you type, or store it as a file. Several segments can run different custom effects at the same time.
+- **Sandbox:** effects can only use their own memory, the pixels of their segment and a fixed list of 49 functions. An effect that takes too long is stopped.
+- **AI tools:** a command line tool with MCP server, and a skill. The AI can compile effects and look at pictures of them.
+
+**Speed:** effects take on average 1.3 to 1.5 times as long as the built-in ones in the interpreter (slowest effect 5.0 times), and 1.00 to 1.05 times with machine code on ESP32 and S3 (slowest 1.3 times). Particle effects on LED strips are slower: about 2 times in the interpreter and 1.3 to 1.4 times with machine code. All measurements and the comparison with other solutions are in the [report](report/index.html) (download it to view it).
+
+## Open decisions
+
+- **Maintenance:** who looks after about 22,000 lines of new code? About 2,100 of them are in the firmware with the interpreter, and 1,900 more with machine code.
+- **Engine:** start with the interpreter only, as recommended, or also with machine code?
+- **Security review:** who does it, and what must be fixed before a release? [`security-review/`](security-review) contains a prompt and notes for it.
+- **Way into WLED:** the prototype builds on [WLED pull request 6143](https://github.com/wled/WLED/pull/6143), which is still open, and changes a few lines of the core ([`patches/wled.patch`](patches/wled.patch)). The usermod could go into WLED, while editor and compiler stay in their own repository.
+- **More functions for effects:** segment names and text drawing are missing, for example.
+
+## Limitations
+
+- **Effects that don't compile:** Chase, Chase Rainbow, Chase Rainbow White, Chase Random, Morse Code, Scrolling Text and Copy Segment use parts of WLED that custom effects can't reach. Image is not supported either.
+- **Chips:** tested on one ESP32, one C3 and two S3 boards. S2, C5, C6 and P4 have never run on real chips. ESP8266 is not supported.
+- **Size:** an effect can have up to 32 kB of compiled code (64 kB with its source text) and use 64 kB of memory. Two very large effects don't fit on a C3 at the same time.
+- **Uploading** only works if the editor is opened from the device itself. WLED refuses uploads from a local file or an internet page.
+- **Browsers:** tested with Chrome, Firefox and WebKit on a PC, not with Safari or on real phones.
+
+## License
+
+[EUPL-1.2](LICENSE), like WLED. The repository contains code from WLED, for example the built-in effects in `tests/corpus/`.

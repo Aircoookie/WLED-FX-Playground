@@ -1,0 +1,38 @@
+=== const array of local scalars
+void mode_t() { int k = S; k += 3; const int t[3] = {k, 1, k * 2}; out(0, t[0]); out(1, t[2]); }
+=== const array of a parameter
+int f(int k, int i) { const int t[3] = {k, 1, k * 2}; return t[i]; } void mode_t() { out(0, f(S, 0)); out(1, f(5, 2)); }
+=== const array of local constants
+void mode_t() { int k = 7; const int t[3] = {k, 1, k * 2}; out(0, t[0]); out(1, t[S - 126]); }
+=== const array of a local array element
+void mode_t() { int a[2] = {4, 5}; const int t[2] = {a[1], a[0]}; out(0, t[0]); out(1, t[S - 127]); }
+=== const array of members of a local struct
+struct P { int a, b; }; void mode_t() { P p{4, 5}; p.a += S; const int t[2] = {p.b, p.a}; out(0, t[0]); out(1, t[S - 127]); }
+=== const array of local structs
+struct P { int a, b; }; void mode_t() { P p{4, 5}; p.a += S; const P t[2] = {p, {1, 2}}; out(0, t[0].a); out(1, t[S - 128].b); }
+=== const array of struct parameters
+struct P { int a, b; }; int f(P p, const P& q, int i) { const P t[2] = {p, q}; return t[i].a; } void mode_t() { out(0, f(P{S, 1}, P{I, 2}, 0)); out(1, f(P{S, 1}, P{I, 2}, 1)); }
+=== const struct from a local struct
+struct P { int a, b; }; void mode_t() { P p{4, 5}; p.a += S; const P t = p; const P u = {p.a, p.b}; out(0, t.a); out(1, u.a); }
+=== const struct that contains a struct
+struct P { int a, b; }; struct Q { P p; int c; }; void mode_t() { P p{4, 5}; p.a += S; const Q t = {p, 3}; out(0, t.p.a); out(1, t.p.b); const Q u[1] = {{p, 3}}; out(2, u[0].p.a); out(3, u[0].c); }
+=== (W) const array of CRGB from local variables
+void mode_t() { CRGB a(10, 20, 30); a.r += S; CRGB b = CRGB(1, 2, 3); const CRGB t[2] = {a, b}; out(0, t[0].r); out(1, t[1].b); out(2, t[S - 128].g); }
+=== (W) const array of CRGB from function parameters
+uint32_t f(CRGB a, CRGB b, int i) { const CRGB t[2] = {a, b}; return t[i].r; } void mode_t() { out(0, f(CRGB(10, 20, 30), CRGB(40, 50, 60), 1)); }
+=== (W) const array of colors as numbers
+void mode_t() { const uint32_t t[3] = {SEGCOLOR(0), SEGCOLOR(1), 5}; out(0, t[2]); uint32_t c = S; const uint32_t u[2] = {c, 7}; out(1, u[0]); }
+=== const array of pointers to local variables
+void mode_t() { int a = 4, b = 5; const int* const t[2] = {&a, &b}; a = 9; out(0, *t[0] + *t[1]); }
+=== const array of struct with method result
+struct P { int a; P(int x) : a(x) {} P twice() const { return P(a * 2); } }; void mode_t() { P p(S); const P t[2] = {p.twice(), p}; out(0, t[0].a); out(1, t[1].a); }
+=== constexpr array of constants
+void mode_t() { constexpr uint8_t t[3] = {1, 2, 3}; constexpr int k = 5; const int u[2] = {k, k + 1}; out(0, t[1] + u[1]); }
+=== static const array of structs from globals
+struct P { int a, b; }; static P gp{4, 5}; void mode_t() { gp.a = S; const P t[2] = {gp, {1, 2}}; out(0, t[0].a); }
+=== const array in a loop
+struct P { int a, b; }; void mode_t() { for (int i = 0; i < 3; i++) { P p{i, i * 2}; const P t[2] = {p, {1, 2}}; const int u[2] = {i, i + 1}; out(0, t[0].b); out(1, u[0] + u[1]); } }
+=== const two dimensional array with local values
+void mode_t() { int k = S; const int t[2][2] = {{k, 1}, {2, k + 1}}; out(0, t[0][0]); out(1, t[1][1]); }
+=== (W) const array of palettes
+void mode_t() { CRGBPalette16 p(CRGB(1, 2, 3)); const CRGBPalette16 t[1] = {p}; out(0, t[0].entries[3].g); }

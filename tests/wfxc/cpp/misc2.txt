@@ -1,0 +1,64 @@
+=== static_assert false
+static_assert(sizeof(int) == 2, "x"); void mode_t() { out(0, 1); }
+=== static_assert in a function
+void mode_t() { static_assert(1 + 1 == 3); out(0, 1); }
+=== explicit constructors
+struct A { int a; explicit A(int x) : a(x) {} }; struct B { int a; B(int x) : a(x + 100) {} }; int f(A x) { return x.a; } int f(B x) { return x.a; } void mode_t() { out(0, f(5)); }
+=== explicit constructor, copy initialisation
+struct A { int a; explicit A(int x) : a(x) {} }; void mode_t() { A x = 5; out(0, x.a); }
+=== explicit conversion operator
+struct A { int a; explicit operator int() const { return a; } }; void mode_t() { A x = {5}; int y = x; out(0, y); }
+=== explicit bool in arithmetic
+struct A { int a; explicit operator bool() const { return a > 3; } }; void mode_t() { A x = {5}; out(0, x + 1); }
+=== explicit bool in condition
+struct A { int a; explicit operator bool() const { return a > 3; } }; void mode_t() { A x = {5}, y = {1}; out(0, x ? 1 : 2); if (!y) out(1, 1); out(2, x && !y); out(3, (int)(bool)x); while (y) { out(4, 1); break; } bool b(x); out(5, b); }
+=== namespaces
+namespace a { int x = 1; int f() { return x; } namespace b { int x = 2; int f() { return x + a::x * 10; } } } int x = 3; namespace { int hid = 7; } void mode_t() { out(0, a::x); out(1, a::f()); out(2, a::b::f()); out(3, x); out(4, hid); { using namespace a; out(5, b::x); } using a::f; out(6, f()); namespace c = a::b; out(7, c::x); }
+=== namespace reopened, functions with the same name
+namespace a { int f() { return 1; } } namespace b { int f() { return 2; } } namespace a { int g() { return f() * 10; } } int f() { return 3; } void mode_t() { out(0, a::g()); out(1, b::f()); out(2, f()); out(3, a::f()); }
+=== using declaration in a function hides the global
+namespace a { int k = 5; } int k = 9; void mode_t() { out(0, k); using a::k; out(1, k); }
+=== extern variable and later definition
+extern int later; int f() { return later * 2; } int later = 21; void mode_t() { out(0, f()); }
+=== struct with variables behind it
+struct P { int a, b; } g1 = {1, 2}, g2[2] = {{3, 4}, {5, 6}}, *g3 = &g1; struct { int k; } an = {9}; typedef struct { uint8_t z; } Tz; typedef struct Tq { int z; } Tq_t, *Tq_p; void mode_t() { out(0, g1.b + g2[1].a * 10 + g3->a * 100); out(1, an.k); Tz t = {5}; out(2, t.z); Tq_t q = {4}; Tq_p p = &q; out(3, p->z); struct L { int m; } l = {8}, l2 = l; l2.m++; out(4, l.m + l2.m); }
+=== conditional with texts and arrays
+void mode_t() { const char* s = S > 5 ? "abc" : "de"; out(0, s[1]); int a[2] = {1, 2}, b[3] = {3, 4, 5}; int* p = S > 5 ? a : b; out(1, p[1]); p = S < 5 ? a : b + 1; out(2, *p); const int* q = S > 5 ? &a[1] : nullptr; out(3, *q); q = S < 5 ? &a[1] : nullptr; out(4, q == nullptr); out(5, "xyz"[S & 1]); out(6, *("xyz" + 2)); }
+=== table of function pointers
+int f1(int x) { return x + 1; } int f2(int x) { return x * 2; } static int (*const tbl[])(int) = {f1, f2}; void mode_t() { out(0, tbl[S & 1](5)); out(1, tbl[1](5)); }
+=== function pointer parameter
+int f1(int x) { return x + 1; } int f2(int x) { return x * 2; } int ap(int (*f)(int), int x) { return f(f(x)); } void mode_t() { out(0, ap(f1, 5)); out(1, ap(f2, 5)); out(2, ap(&f2, 5)); }
+=== pointer to member
+struct P { int a, b; }; void mode_t() { P p = {1, 2}; int P::*m = &P::b; out(0, p.*m); }
+=== default argument uses an earlier declaration
+int g = 5; int f(int a = g * 2) { return a; } void mode_t() { int g = 100; out(0, f()); ::g = 7; out(1, f()); }
+=== default argument in a method uses a member constant
+struct P { static const int K = 4; int a = 1; int f(int x = K) { return a + x; } }; void mode_t() { P p; out(0, p.f()); out(1, p.f(1)); }
+=== name of a parameter like the function or a type
+struct P { int a; }; int f(int f) { return f + 1; } int g(int P) { return P * 2; } void mode_t() { out(0, f(1)); out(1, g(4)); P p = {3}; out(2, p.a); int out2 = 5; out(3, out2); }
+=== local variable with the name of its own type or function
+struct Ball { int y; }; int calc(int x) { return x * 3; } void mode_t() { Ball Ball = {4}; out(0, Ball.y); int c = calc(2); int calc = c + 1; out(1, calc); }
+=== variable used in its own initialiser
+int k = 5; void mode_t() { int a = 3; { int b = a, a = b + 1; out(0, a); } out(1, a); int z = sizeof(z); out(2, z); }
+=== scope of a for variable
+void mode_t() { int i = 9; for (int i = 0; i < 2; i++) { int i = 50; i++; out(0, i); } out(1, i); for (i = 0; i < 3; i++); out(2, i); { int i = 1; { int i = 2; out(3, i); } out(4, i); } }
+=== if with else and dangling else
+void mode_t() { int r = 0; if (S > 5) if (I > 200) r = 1; else r = 2; out(0, r); if (S < 5) ; else if (I < 5) r = 3; else r = 4; out(1, r); if (S > 5) { if (I > 200) r = 5; } else r = 6; out(2, r); for (int i = 0; i < 3; i++) if (i == 1) continue; else r += i; out(3, r); do r++; while (r < 20); out(4, r); while (r > 10) if (r & 1) r -= 3; else r--; out(5, r); }
+=== extern "C" and attributes
+extern "C" int cf(int x) { return x + 1; } extern "C" { int cg(int x) { return x + 2; } } [[maybe_unused]] static int un = 3; __attribute__((noinline)) int nn(int x) { return x; } int IRAM(int) __attribute__((pure)); void mode_t() { [[maybe_unused]] int a = 5; switch (S) { case 128: a++; [[fallthrough]]; case 3: a++; } out(0, cf(1) + cg(1) + nn(a)); if (a > 3) [[likely]] { out(1, 1); } }
+=== enum in arithmetic, sizes and classes
+enum K { A, B = 5, C }; enum : uint8_t { X = 250, Y, Z }; enum class M : uint8_t { P = 3, Q }; struct T { K k; M m; uint8_t z; }; void mode_t() { K k = B; out(0, k + 1); out(1, C); out(2, Z); out(3, sizeof(M)); out(4, sizeof(T)); k = (K)(k + 1); out(5, k == C); M m = M::Q; out(6, (int)m); out(7, m == M::Q); out(8, m > M::P); switch (k) { case A: out(9, 1); break; case C: out(9, 2); break; default: break; } int t[C + 1] = {0}; t[B] = 4; out(10, t[k - 1]); out(11, static_cast<uint8_t>(M::P) << 7); uint8_t s = Z; s += 10; out(12, s); }
+=== arrays with sizes from expressions
+constexpr int N = 4; enum { M2 = N * 2 }; const int K3 = sizeof(int) + 1; static uint8_t g[N][M2 + 1]; int f() { int a[K3 * 2]; return sizeof(a); } void mode_t() { out(0, sizeof(g)); out(1, f()); uint8_t t[N > 3 ? 7 : 2]; out(2, sizeof(t)); out(3, sizeof(g[0])); uint8_t z[sizeof("abcd")]; out(4, sizeof(z)); }
+=== this, chained methods, const methods
+struct P { int a; P& add(int x) { this->a += x; return *this; } P* ptr() { return this; } int get() const { return a; } int get() { return a + 1000; } P copy() const { return *this; } }; void mode_t() { P p = {1}; p.add(2).add(3); out(0, p.a); p.ptr()->add(4); out(1, p.a); const P& r = p; out(2, r.get()); out(3, p.get()); p.copy().add(100); out(4, p.a); out(5, p.copy().add(100).a); const P c = {5}; out(6, c.get()); P* q = &p; out(7, q->get()); const P* cq = q; out(8, cq->get()); out(9, (*cq).get()); }
+=== static members and functions of a struct
+struct P { static constexpr int K = 3; static constexpr uint8_t T[3] = {4, 5, 6}; static inline int n = 7; static int twice(int x) { return x * 2 + n; } int m() { return twice(K) + n++; } }; void mode_t() { P p; out(0, P::twice(1)); out(1, p.m()); out(2, P::n); out(3, P::T[S & 1]); out(4, p.K); out(5, p.twice(2)); }
+=== operators of all kinds
+struct V { int x; V operator-() const { return {-x}; } V operator~() const { return {~x}; } bool operator!() const { return x == 0; } V& operator++() { x += 10; return *this; } V operator++(int) { V o = *this; x += 100; return o; } int operator()(int a, int b) const { return x + a * b; } int& operator[](int i) { return x; } V operator<<(int n) const { return {x << n}; } bool operator<(const V& o) const { return x > o.x; } V& operator+=(int n) { x += n; return *this; } V& operator-=(const V& o) { x -= o.x; return *this; } bool operator==(int n) const { return x == n; } int operator*() const { return x * 7; } V* operator&() = delete; }; void mode_t() { V a = {5}, b = {3}; out(0, (-a).x); out(1, (~a).x); out(2, !a); out(3, (++a).x); out(4, (a++).x); out(5, a.x); out(6, a(2, 3)); a[0] = 4; a[1]++; out(7, a.x); out(8, (a << 3).x); out(9, a < b); out(10, b < a); (a += 5) -= b; out(11, a.x); out(12, a == 7); out(13, *a); }
+=== free operators
+struct V { int x; }; V operator+(V a, V b) { return {a.x * b.x}; } V operator+(V a, int b) { return {a.x + b}; } V operator+(int a, V b) { return {a - b.x}; } bool operator==(const V& a, const V& b) { return a.x == b.x + 1; } bool operator!=(const V& a, const V& b) { return a.x < b.x; } V& operator<<=(V& a, int n) { a.x += n; return a; } V operator-(const V& a) { return {a.x + 1}; } V operator%(const V& a, float f) { return {(int)(a.x * f)}; } void mode_t() { V a = {5}, b = {3}; out(0, (a + b).x); out(1, (a + 7).x); out(2, (7 + a).x); out(3, a == b); out(4, b != a); a <<= 3; out(5, a.x); out(6, (-a).x); out(7, (a % 1.5f).x); out(8, (1 + a + b + 2).x); }
+=== copy of a struct with array members in functions
+struct P { uint8_t a[5]; int n; }; P g = {{1, 2, 3, 4, 5}, 6}; P f(P p) { p.a[0] = 100; p.n++; return p; } void mode_t() { P q = f(g); out(0, q.a[0]); out(1, g.a[0]); out(2, q.n); P t[2] = {q, f(q)}; out(3, t[1].n); out(4, t[0].a[4]); P* p = &t[1]; *p = g; out(5, t[1].a[0]); auto z = *p; z.a[1] = 50; out(6, p->a[1]); out(7, f(*p).a[1]); out(8, sizeof(P)); }
+=== nested braces with fewer values
+struct I3 { uint8_t a, b, c; }; struct O { int k = 0; I3 in[2]; float f; }; void mode_t() { O o = {5, {{1}, {2, 3}}, 1.5f}; out(0, o.in[0].b); out(1, o.in[1].b); out(2, o.in[1].c); outf(3, o.f); int t[2][3] = {{1}, {}}; out(4, t[0][1] + t[1][0]); int u[2][3] = {1, 2, 3, 4}; out(5, u[1][0]); out(6, u[1][2]); int v[][2] = {{1, 2}, {3}, {4, 5}}; out(7, sizeof(v)); out(8, v[1][1]); I3 w[] = {1, 2, 3, 4}; out(9, sizeof(w)); out(10, w[1].a); I3 e = {}; out(11, e.a + e.b + e.c); char s[] = {'a', 'b', 0}; out(12, sizeof(s)); char s2[6] = "abc"; out(13, s2[4]); out(14, s2[2]); const char* st[] = {"x", "yz"}; out(15, st[1][1]); }

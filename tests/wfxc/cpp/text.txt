@@ -1,0 +1,24 @@
+Texts, characters and functions for memory
+
+=== length and comparison
+static const char title[] = "Fire 2012"; void mode_t() { char b[8] = "abc"; const char *names[] = {"red", "green", "blue"}; out(0, strlen(title)); out(1, strlen(b)); b[S & 1] = 0; out(2, strlen(b)); out(3, strlen(names[S % 3])); out(4, strcmp(names[0], "red") == 0); out(5, strcmp("abc", "abd") < 0); out(6, strcmp("b", "abc") > 0); out(7, strcmp("ab", "abc") < 0); out(8, sizeof("hello") + sizeof(title)); out(9, strlen("")); }
+=== comparison of memory
+struct Pt { uint8_t a, b; uint16_t c; }; void mode_t() { uint8_t a[4] = {1, 2, 3, uint8_t(S)}, b[4] = {1, 2, 3, 4}; out(0, memcmp(a, b, 3)); out(1, memcmp(a, b, 4) > 0); out(2, memcmp(b, a, 4) < 0); Pt p = {1, 2, 3}, q = p; out(3, memcmp(&p, &q, sizeof p) == 0); q.c = 300; out(4, memcmp(&p, &q, sizeof(Pt)) != 0); out(5, memcmp(a, b, 0)); }
+=== copy, fill and move
+void mode_t() { uint8_t a[8] = {1, 2, 3, 4, 5, 6, 7, 8}, b[8]; memcpy(b, a, sizeof(b)); memmove(b + 2, b, 5); for (int i = 0; i < 8; i++) out(i, b[i]); memset(b, S, 3); out(8, b[2] + b[3]); int c[3]; memset(c, 0xFF, sizeof c); out(9, c[1]); float f = 1.5f; uint32_t u; memcpy(&u, &f, 4); out(10, u); memmove(a, a + 3, 5); out(11, a[0] * 10 + a[4]); }
+=== escapes
+void mode_t() { const char *t = "\x41\102\n\t\\\"\'\0z"; for (int i = 0; i < 9; i++) out(i, t[i]); out(9, sizeof("\x41" "1\0012")); out(10, '\\' + '\a' * 256); const char u[] = "\u00e4\u20ac"; out(11, sizeof(u)); out(12, u[0] * 256 + u[1]); out(13, '\377'); }
+=== text with special characters is a list of bytes
+void mode_t() { const char *t = "ä€😀"; out(0, strlen(t)); for (int i = 0; t[i]; i++) out(1 + i, t[i]); const char b[] = "Größe"; out(20, sizeof(b)); out(21, uint8_t(b[2])); out(22, b[2] > 127); }
+=== texts that follow each other
+void mode_t() { const char *t = "ab" "cd" /* x */ "e"; out(0, strlen(t)); out(1, t[3]); static const char *const list[] = {"a" "b", "c"}; out(2, sizeof(list) / sizeof(list[0])); out(3, strlen(list[S & 1])); }
+=== raw text
+void mode_t() { const char *t = R"(a\n"b")"; out(0, strlen(t)); out(1, t[1]); const char *u = R"x(")"
+)x"; out(2, strlen(u)); }
+=== char is unsigned here
+void mode_t() { char c = 200; out(0, c > 0); out(1, c + 1); char d = -1; out(2, d); signed char e = 200; out(3, e); char t[3] = {'a', char(S * 2), 0}; out(4, t[1] + t[0]); c += 100; out(5, c); out(6, 'a' + 1); out(7, sizeof('a')); }
+=== numbers from and to digits
+static int digits(char *to, uint32_t v) { int n = 0; do { to[n++] = '0' + v % 10; v /= 10; } while (v); to[n] = 0; for (int i = 0; i < n / 2; i++) { char c = to[i]; to[i] = to[n - 1 - i]; to[n - 1 - i] = c; } return n; }
+void mode_t() { char b[12]; out(0, digits(b, S * 1000 + I)); for (int i = 0; b[i]; i++) out(1 + i, b[i]); int v = 0; for (const char *p = b; *p; p++) v = v * 10 + (*p - '0'); out(10, v); out(11, b[0] == '1' && strcmp(b, "128130") == 0); }
+=== writing of numbers
+void mode_t() { out(0, 0x1F + 017 + 0b101 + 1'000); outf(1, 0x1.8p3f); outf(2, 1e3f); outf(3, .5f); outf(4, 1.f); outf(5, 0x10p-2f); out(6, 0xFFu); out(7, 10ul + 3L); out(8, 0xFFFFFFFF); out(9, 4000000000u / 2); out(10, 1.5e-1f * 100); out(11, 5000000000LL >> 8); outf(12, 1E2F); out(13, 'a'); }

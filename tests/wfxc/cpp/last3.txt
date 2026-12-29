@@ -1,0 +1,16 @@
+=== const array of a parameter, multiplied (realistic: gradient table)
+void mode_t() { uint8_t hue = S; const uint8_t hues[3] = {hue, uint8_t(hue + 85), uint8_t(hue + 170)}; for (int i = 0; i < 3; i++) out(i, hues[i]); }
+=== const array of colors from the segment (no local variable: right)
+void mode_t() { const uint32_t c[3] = {SEGCOLOR(0), SEGCOLOR(1), SEGCOLOR(2)}; out(0, c[0] == SEGCOLOR(0)); }
+=== const array of a value of the segment
+void mode_t() { const int t[2] = {S, I}; out(0, t[0]); out(1, t[1]); }
+=== static start value from a local variable (realistic: start position)
+void mode_t() { int n = S * 3; static int pos = n; out(0, pos); pos++; out(1, pos); }
+=== the same as a not constant array is right
+void mode_t() { uint8_t hue = S; uint8_t hues[3] = {hue, uint8_t(hue + 85), uint8_t(hue + 170)}; for (int i = 0; i < 3; i++) out(i, hues[i]); }
+=== const struct from a local variable is right
+struct P { int a, b; }; void mode_t() { int k = S; const P p = {k, k + 1}; out(0, p.a); out(1, p.b); }
+=== const array of structs from a local variable
+struct P { int a, b; }; void mode_t() { int k = S; const P p[2] = {{k, k + 1}, {3, k}}; out(0, p[0].a); out(1, p[0].b); out(2, p[1].b); }
+=== constexpr array is right
+void mode_t() { constexpr int t[3] = {5, 6, 7}; out(0, t[S & 1]); static const int u[2] = {8, 9}; out(1, u[S & 1]); }

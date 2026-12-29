@@ -1,0 +1,86 @@
+=== 1a const local array from a parameter
+int f(int k, int i) { const int t[3] = {k, 1, k * 2}; return t[i]; } void mode_t() { out(0, f(S, 0)); out(1, f(S, 2)); }
+=== 1b const array of CRGB from local variables
+void mode_t() { int a = S, b = I; const uint8_t t[2] = {uint8_t(a), uint8_t(b)}; out(0, t[0]); out(1, t[1]); }
+=== 1c static local variable from a parameter
+int nx(int k) { static int n = k; return ++n; } void mode_t() { out(0, nx(5)); out(1, nx(9)); }
+=== 1d static local array and struct
+struct P { int a, b; }; void mode_t() { int k = S; static int t[2] = {k, 3}; static P p = {k + 1, 4}; out(0, t[0]); out(1, p.a); }
+=== 2a member with default value inside of another struct, global
+struct A { int x = 5; }; struct B { A a; int y; }; static B g; void mode_t() { out(0, g.a.x); }
+=== 2b member with default value inside of another struct, local
+struct A { int x = 5; }; struct B { A a; int y; }; void mode_t() { B b; b.y = 1; out(0, b.a.x); }
+=== 2c member with constructor, not in the list
+struct A { int x; A() : x(5) {} }; struct B { A a; int y; B() { y = 3; } }; void mode_t() { B b; out(0, b.a.x); out(1, b.y); }
+=== 2d array of members with default values
+struct A { int x = 5; }; struct B { A a[3]; }; static B g; void mode_t() { B b; out(0, b.a[1].x); out(1, g.a[2].x); }
+=== 2e array of structs whose constructor has only default arguments
+struct P { int x, y; P(int x = 3, int y = 4) : x(x), y(y) {} }; void mode_t() { P a[2]; out(0, a[1].y); }
+=== 2f PRNG as a member
+struct R { uint16_t seed; R(uint16_t s = 0x1234) : seed(s) {} }; struct E { R r; int n; }; void mode_t() { static E e; out(0, e.r.seed); E l; l.n = 1; out(1, l.r.seed); }
+=== 3a default member value used in the constructor list
+struct P { int n = 5; int m; P() : m(n * 2) {} }; void mode_t() { P p; out(0, p.m); out(1, p.n); }
+=== 3b constructor list in another order than the members
+struct P { int a, b; P(int x) : b(a * 2), a(x) {} }; void mode_t() { P p(7); out(0, p.a); out(1, p.b); }
+=== 4a user copy constructor
+struct P { int a; P(int x) : a(x) {} P(const P& o) : a(o.a + 100) {} }; void mode_t() { P p(1); P q = p; P r(p); out(0, q.a); out(1, r.a); }
+=== 4b user operator= of the same type
+struct P { int a; P& operator=(const P& o) { a = o.a + 200; return *this; } }; void mode_t() { P p; p.a = 1; P q; q.a = 0; q = p; out(0, q.a); }
+=== 5a static member defined outside of the struct
+struct P { static int count; }; int P::count = 5; void mode_t() { P::count++; out(0, P::count); }
+=== 5b static constant table defined outside of the struct
+struct P { static const uint8_t t[3]; }; const uint8_t P::t[3] = {4, 5, 6}; void mode_t() { out(0, P::t[S - 127]); }
+=== 6 declaration in the condition of while
+static int left_ = 3; int nx() { return left_-- > 0 ? left_ + 1 : 0; } void mode_t() { int n = 0; while (int x = nx()) { n += x; if (n > 50) break; } out(0, n); }
+=== 7 a ?: b with side effect
+static int c_ = 0; int nx() { return ++c_; } void mode_t() { int a = nx() ?: 9; out(0, a); out(1, c_); }
+=== 8a method of (c ? a : b)
+struct P { int n; void inc() { n++; } int arr[3]; }; void mode_t() { P a{1}, b{5}; (S > 5 ? a : b).inc(); out(0, a.n); (S > 5 ? a : b).arr[1] = 9; out(1, a.arr[1]); }
+=== 8b member of (c ? a : b)
+struct P { int n, m; }; void mode_t() { P a{1, 2}, b{5, 6}; (S > 5 ? a : b).n = 7; out(0, a.n); (S > 5 ? a : b).m += 7; out(1, a.m); }
+=== 9a lambda [=, &a]
+void mode_t() { int a = 1, b = 2; auto f = [=, &a]() { a += b; }; f(); out(0, a); }
+=== 9b lambda [&y = b]
+void mode_t() { int b = 1; auto f = [&y = b]() { y += 2; }; f(); out(0, b); }
+=== 9c array captured by value
+void mode_t() { int a[2] = {2, 3}; auto f = [=]() { return a[0]; }; a[0] = 200; out(0, f()); }
+=== 9d static in a lambda
+void mode_t() { auto f = []() { static int n = 0; return ++n; }; out(0, f()); out(1, f()); out(2, f()); }
+=== 9e copied mutable lambda
+void mode_t() { int n = 5; auto f = [n]() mutable { return ++n; }; auto g = f; out(0, f()); out(1, f()); out(2, g()); }
+=== 10 name in its own initialiser
+struct N { N* next; int v; }; static N n = {nullptr, 9}; void mode_t() { N n = {&n, 5}; out(0, n.next->v); }
+=== 11a order of evaluation: function that changes an argument
+static int n = 1; int nx() { return n += 100; } int f(int a, int b) { return a * 4 + b % 7; } void mode_t() { out(0, f(n, nx())); }
+=== 11b order of evaluation: sum
+static int n = 1; int nx() { return n += 3; } void mode_t() { out(0, n + nx()); }
+=== 11c order of evaluation: g = g + ch()
+static int g = 1; int ch() { g = 90; return 10; } void mode_t() { g = g + ch(); out(0, g); }
+=== 12a self call as the last statement, pointer to a local variable
+static int sum = 0; void f(int n, int* p) { int x = n * 3; if (p) sum += *p; if (n > 0) { f(n - 1, &x); return; } sum = sum * 10 + n; } void mode_t() { f(4, nullptr); out(0, sum); }
+=== 13a type of virtualLength()
+struct Seg { uint16_t virtualLength() const { return 60; } }; void mode_t() { int pos = -70; out(0, 1); }
+=== 14 std::min with one given type
+template<class T> T dummy(T a) { return a; } void mode_t() { out(0, dummy<uint8_t>(300)); }
+=== 15a array size with ?:
+#define MAX_(a, b) ((a) > (b) ? (a) : (b))
+void mode_t() { uint8_t t[MAX_(300, 200)]; memset(t, 1, sizeof(t)); out(0, sizeof(t)); out(1, t[299]); }
+=== 15b case value with a constexpr function
+constexpr int twice(int x) { return x * 2; } void mode_t() { switch (S) { case twice(64): out(0, 1); break; default: out(0, 2); } }
+=== 15c global array with a size from ?:
+static uint8_t t[4 > 2 ? 7 : 2]; void mode_t() { out(0, sizeof(t)); }
+=== 16 enumerator above INT_MAX
+enum { WHITE_ = 0xFFFFFFFF, OTHER_ = 1 }; void mode_t() { out(0, WHITE_ > 0); out(1, WHITE_ >> 24); }
+=== 17 copy of a union
+union U { struct { uint8_t a; uint32_t b; } s; uint8_t raw[8]; }; void mode_t() { U u; for (int i = 0; i < 8; i++) u.raw[i] = i + 1; U v = u; out(0, v.raw[0]); out(1, v.raw[1]); out(2, v.raw[4]); }
+=== 18 64-bit bit fields
+struct P { uint64_t a : 20, b : 20, c : 20; }; void mode_t() { P p; p.a = 0x12345; p.b = 0x6789A; p.c = 0xBCDEF; out(0, p.a); out(1, p.b); out(2, p.c); }
+=== 19a packed struct
+struct __attribute__((packed)) P { uint8_t a; uint32_t b; uint16_t c; }; void mode_t() { out(0, sizeof(P)); uint8_t raw[8] = {1, 2, 3, 4, 5, 6, 7, 8}; out(1, ((P*)raw)->b & 0xFF); }
+=== 19b pragma pack
+#pragma pack(push, 1)
+struct P { uint8_t a; uint32_t b; };
+#pragma pack(pop)
+void mode_t() { out(0, sizeof(P)); }
+=== 19c alignas
+struct alignas(8) P { uint8_t a; }; void mode_t() { out(0, sizeof(P)); }

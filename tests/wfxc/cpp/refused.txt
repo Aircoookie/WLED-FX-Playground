@@ -1,0 +1,161 @@
+Programs of this folder that the compiler refuses, with the start of the first message. See cpp.test.mjs
+
+alias.txt: returned reference to the target | 'q' is changed on the left side of '=' and used on the other side: compilers do not agree 
+alias.txt: overlapping copy by casted pointer | the objects on both sides of '=' overlap in memory: this is not defined in C++
+asgorder.txt: struct assignment, index changed by the function on the right | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+asgorder.txt: struct assignment from constructor with side effect | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+asgorder.txt: struct assignment from another element | 'i' is changed on the left side of '=' and used on the other side: compilers do not agree 
+asgorder.txt: struct assignment by pointer changed on the right | 'p' is changed on the right side of '=' and used on the other side: compilers do not agree
+asgorder.txt: struct member assignment, object pointer changed on the right | 'p' is changed on the right side of '=' and used on the other side: compilers do not agree
+asgorder.txt: 64 bit assignment | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+asgorder.txt: float assignment and compound | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+ctor.txt: member object with user ctor and args | a type is expected instead of '('
+ctor.txt: ctor body only, members with default | a type is expected instead of '('
+ctor.txt: temporary with member defaults | argument 1 of 'f' has the type 'uint8_t', but 'const B &' is needed
+ctor.txt: copy ctor user | the copy constructor of 'P' does something else than copying all members: this is not supp
+ctor.txt: assignment operator user | 'operator=' of 'P' does something else than copying all members: this is not supported
+ctor.txt: assignment operator by value | 'operator=' of 'P' does something else than copying all members: this is not supported
+ctor.txt: destructor | destructors are not supported
+ctor.txt: new expression | 'new' is not supported
+ctor2.txt: struct returned and modified | '=' needs a variable
+expr2.txt: method on function result by reference | unexpected '->*'
+final.txt: 2c member with constructor, not in the list | a type is expected instead of '('
+final.txt: 2f PRNG as a member | a type is expected instead of '('
+final.txt: 4a user copy constructor | the copy constructor of 'P' does something else than copying all members: this is not supp
+final.txt: 4b user operator= of the same type | 'operator=' of 'P' does something else than copying all members: this is not supported
+final.txt: 10 name in its own initialiser | 'n' is used in its own initial value
+final.txt: 12a self call as the last statement, pointer to a local variable | 'f' calls itself: recursion is not supported
+final.txt: 18 64-bit bit fields | bit fields of a type with 64 bits are not supported
+final.txt: 19a packed struct | 'packed' changes the places of the members of 'P': this is not supported
+final.txt: 19b pragma pack | '#pragma pack' changes the places of the members of 'P': this is not supported
+final.txt: 19c alignas | the alignment of a struct or of its members cannot be changed
+final2.txt: 12b self call in a lambda with [&] | 'f' calls itself: recursion is not supported
+final3.txt: 32d Duff's device | 'case' is only possible in the block of a switch, not inside of a loop in it
+final3.txt: 32g bit field of 40 bits | bit fields of a type with 64 bits are not supported
+final3.txt: 32i declaration in a function | this declares a function 'zz', not a variable
+final3.txt: 33e template specialisation | special versions of a template are not supported
+final3.txt: 33m extern declaration | 'extern' is not possible in an effect: the variables of the firmware are not available
+glob2.txt: variable used in its own initialiser (outer variable of the same name) | 'x' is used in its own initial value
+glob2.txt: address of the variable in its own initialiser | 'n' is used in its own initial value
+glob2.txt: address of the variable in its own initialiser, outer variable of the same name | 'n' is used in its own initial value
+glob2.txt: the same in an inner block | 'x' is used in its own initial value
+glob2.txt: void pointer to itself | 'p' is used in its own initial value
+lambdas.txt: copies of a lambda function with state | '=' needs a variable
+lambdas.txt: recursion with a parameter for the function is refused | a lambda function cannot call itself
+layout.txt: 64 bit bit fields | bit fields of a type with 64 bits are not supported
+layout.txt: 64 bit bit fields crossing | bit fields of a type with 64 bits are not supported
+layout.txt: packed attribute | 'packed' changes the places of the members of 'P': this is not supported
+layout.txt: packed attribute after the struct | 'packed' changes the places of the members of 'P': this is not supported
+layout.txt: pragma pack | '#pragma pack' changes the places of the members of 'P': this is not supported
+layout.txt: alignas | the alignment of a struct or of its members cannot be changed
+layout.txt: aligned attribute | the alignment of a struct or of its members cannot be changed
+layout2.txt: packed attribute | 'packed' changes the places of the members of 'P': this is not supported
+layout2.txt: packed used as data view | 'packed' changes the places of the members of 'P': this is not supported
+layout2.txt: pragma pack 1 | '#pragma pack' changes the places of the members of 'P': this is not supported
+layout2.txt: 64 bit bit field, one | bit fields of a type with 64 bits are not supported
+layout2.txt: 64 bit bit field, small | bit fields of a type with 64 bits are not supported
+layout2.txt: 64 bit bit field, three | bit fields of a type with 64 bits are not supported
+loops.txt: list with several types | the values of the list have different types: 'uint8_t' and 'int'
+loops.txt: list with several types, given type | the values of the list have different types: 'uint8_t' and 'int'
+loops.txt: list of lists without type | the type of this list is not known
+loops.txt: empty list | the list is empty
+members.txt: base class | inheritance is not supported
+misc.txt: comparison chain and precedence | 'out' gets 3 arguments, but needs 2
+misc.txt: const correctness error | 'a' is constant and cannot be changed
+misc2.txt: static_assert false | static_assert failed: x
+misc2.txt: static_assert in a function | static_assert failed
+misc2.txt: explicit constructors | a type is expected instead of '('
+misc2.txt: explicit constructor, copy initialisation | 'int' cannot become 'A'
+misc2.txt: explicit conversion operator | 'A' cannot become 'int'
+misc2.txt: explicit bool in arithmetic | '+' is not defined for 'A' and 'int'
+misc2.txt: extern variable and later definition | 'extern' is not possible in an effect: the variables of the firmware are not available
+misc2.txt: table of function pointers | function pointers are only possible as constexpr variables
+misc2.txt: pointer to member | unexpected '::'
+misc2.txt: local variable with the name of its own type or function | 'Ball' is no type
+misc2.txt: scope of a for variable | 'i' is already declared in line 5
+misc3.txt: explicit constructor with one candidate | argument 1 of 'f' has the type 'int', but 'A1' is needed
+more.txt: range for over a struct with begin and end | 'for (... : ...)' needs an array, this is 'R'
+more.txt: alias, alias template, typedef of arrays | templates for names of types are not supported
+more.txt: macros that contain themselves and redefinition | 'A' is not declared
+more.txt: increment operators of a struct | '{' is expected after struct
+more.txt: 64 bit | the function '__builtin_popcountll' does not exist
+more2.txt: function template with explicit and deduced types | '>>' needs whole numbers
+order.txt: int t[n] = call | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+order.txt: int at(n) = cast | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+order.txt: float *p = paren | 'p' is changed on the right side of '=' and used on the other side: compilers do not agree
+order.txt: float h.v[n] = call | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+order.txt: struct t[n++] = plain element | 'n' is changed on the left side of '=' and used on the other side: compilers do not agree 
+order.txt: struct *p = paren | 'p' is changed on the right side of '=' and used on the other side: compilers do not agree
+order.txt: struct at(n) = braces | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+order.txt: u64 t[n++] += reads | 'n' is changed on the left side of '+=' and used on the other side: compilers do not agree
+order.txt: int at(nx()) += plain element | 'n' is changed on the left side of '+=' and used on the other side: compilers do not agree
+order.txt: float h.v[++n] += reads | 'n' is changed on the left side of '+=' and used on the other side: compilers do not agree
+order.txt: struct t[n++] = post element | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+order.txt: struct p[n] = call | 'n' is changed on the right side of '=' and used on the other side: compilers do not agree
+order.txt: u64 at(nx()) -= reads | 'n' is changed on the left side of '-=' and used on the other side: compilers do not agree
+order.txt: int t[--n] += plain element | 'n' is changed on the left side of '+=' and used on the other side: compilers do not agree
+order.txt: int (n > 0 ? t[n++] : t[0]) += function with value | 'n' is changed on the left side of '+=' and used on the other side: compilers do not agree
+over.txt: shadowed names | 'x' is used in its own initial value
+over.txt: shadowed type and function | 'Q' is no type
+over.txt: function pointers | function pointers are only possible as constexpr variables
+pre.txt: recursive macro names | a name is expected instead of '('
+pre.txt: trailing tokens in #if | unexpected '1' in the condition of #if
+ptr.txt: shadowed names | 'x' is used in its own initial value
+ptr.txt: designated array initialisers | '[2] =' is not possible in a list
+ptr2.txt: shadowed names | 'x' is used in its own initial value
+ptr2.txt: character above 127 | the character 'ä' needs more than one byte
+ptr2.txt: trigraph and digraph | unexpected '<' after the parameter list
+ptr2.txt: functions called like that without declaration | the function 'toString' does not exist
+ptr2.txt: undeclared name like that | 'constructor' is not declared
+rec.txt: self call then return, pointer to local | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, value | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, swapped arguments | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, pointer to local as value | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, array on the stack | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, reference to local | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, struct by value | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, struct from a local by swap | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, static local | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, initialised local array | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, in a loop | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, in lambda inside | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, method on the same object | 'f' calls itself: recursion is not supported
+rec.txt: self call then return, method on another object | 'f' calls itself: recursion is not supported
+rec.txt: lambda returns call of outer function | 'f' calls itself: recursion is not supported
+rec.txt: lambda returns call of outer function, last | 'f' calls itself: recursion is not supported
+rec.txt: lambda with return void of outer | 'f' calls itself: recursion is not supported
+rec.txt: call with uint8 parameter wraps | 'f' calls itself: recursion is not supported
+rec.txt: self call and different return type | 'f' calls itself: recursion is not supported
+rec.txt: self call with result converted | 'f' calls itself: recursion is not supported
+scopes.txt: variable of the loop declared again | 'i' is already declared in line 5
+scopes.txt: variable of the condition declared again | 'i' is already declared in line 5
+scopes.txt: variable of the condition declared again in else | 'i' is already declared in line 5
+scopes.txt: variable of a loop over an array declared again | 'v' is already declared in line 5
+scopes.txt: variable of a while loop declared again | 'v' is already declared in line 5
+scopes.txt: parameter declared again | 'x' is already declared in line 5
+scopes.txt: parameter of a lambda function declared again | 'x' is already declared in line 5
+scopes.txt: parameter declared again in a method | 'x' is already declared in line 5
+scopes.txt: object in the condition of static_assert | static_assert needs a constant
+scopes.txt: function declared with another result | the function 'f' is declared, but has no body
+statics.txt: lambda function in a static variable | the static lambda function 'f' cannot keep copies of variables
+stmt.txt: recursion as last statement with pointer to local | 'f' calls itself: recursion is not supported
+stmt.txt: recursion as last statement with array on the stack | 'f' calls itself: recursion is not supported
+stmt.txt: lambda calls outer function at its end | 'f' calls itself: recursion is not supported
+stmt.txt: lambda calls outer function with return | 'f' calls itself: recursion is not supported
+stmt.txt: self call in the middle | 'f' calls itself: recursion is not supported
+stmt.txt: self call last, swapped arguments | 'f' calls itself: recursion is not supported
+stmt.txt: self call last, with static local variable | 'f' calls itself: recursion is not supported
+stmt.txt: self call last, initialised local | 'f' calls itself: recursion is not supported
+stmt.txt: switch inside loop with continue | labels and goto are not supported
+stmt.txt: switch with nested blocks (Duff) | 'case' is only possible in the block of a switch, not inside of a loop in it
+tmpl.txt: template specialisation | special versions of a template are not supported
+tmpl.txt: template with function parameter | a name is expected instead of '('
+tmpl.txt: variadic template | a variable number of parameters is not supported
+types.txt: hex float, literals | only one character fits between single quotes
+types2.txt: enum class conversion | 'Mo' cannot become 'int' without a cast
+types2.txt: enum class conversion to bool | a value of the 'enum class' Mo is no condition
+types2.txt: enum class arithmetic | '+' is not possible with the 'enum class' Mo
+types2.txt: int to enum | a value of type 'int' cannot become 'Mo' without a cast
+types2.txt: multi character constant | only one character fits between single quotes
+types2.txt: number suffixes | '0x1e+2' is not a number
+various.txt: deleted function | no version of 'f' fits to the arguments (float)

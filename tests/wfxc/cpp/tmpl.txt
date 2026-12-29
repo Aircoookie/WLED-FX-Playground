@@ -1,0 +1,50 @@
+=== template function deduction
+template<typename T> T mx(T a, T b) { return a > b ? a : b; } template<typename T> int sz(T) { return sizeof(T); } void mode_t() { out(0, mx(3, 5)); outf(1, mx(1.5f, 0.5f)); uint8_t a = 200, b = 100; out(2, mx(a, b)); out(3, mx<int8_t>(a, b)); out(4, sz(a)); out(5, sz(a + b)); out(6, sz(1ULL)); out(7, sz('a')); out(8, sz(a ? a : b)); out(9, mx<int>(a, -1)); }
+=== template value parameter types
+template<uint32_t N> bool f(int x) { return x < N; } template<int N> bool g(int x) { return x < N; } template<uint8_t N> int h() { return N * 2; } void mode_t() { out(0, f<5>(-1)); out(1, g<5>(-1)); out(2, h<200>()); out(3, sizeof(f<5>(1))); }
+=== template array size deduction
+template<typename T, size_t N> int cnt(const T (&t)[N]) { int s = 0; for (size_t i = 0; i < N; i++) s += t[i]; return s * 100 + N; } template<size_t N> bool le(const uint8_t (&t)[N], int x) { return x < N; } void mode_t() { uint8_t a[4] = {1, 2, 3, 4}; int b[2] = {5, 6}; out(0, cnt(a)); out(1, cnt(b)); out(2, le(a, -1)); }
+=== template value parameter arithmetic
+template<int N, typename T = uint8_t> struct Rg { T d[N]; static constexpr int size = N * 2; int cap() const { return N; } }; void mode_t() { Rg<5> r; out(0, sizeof r); out(1, r.cap()); out(2, Rg<5>::size); Rg<3, uint16_t> q; out(3, sizeof q); out(4, Rg<3>::size + r.size); }
+=== template specialisation
+template<typename T> int f(T) { return 1; } template<> int f<float>(float) { return 2; } template<typename T> struct Tr { static const int v = 1; }; template<> struct Tr<uint8_t> { static const int v = 2; }; void mode_t() { out(0, f(1)); out(1, f(1.0f)); out(2, Tr<int>::v); out(3, Tr<uint8_t>::v); }
+=== template pointer overload
+template<typename T> int f(T) { return 1; } template<typename T> int f(T*) { return 2; } void mode_t() { int x = 0; out(0, f(x)); out(1, f(&x)); }
+=== template versus plain overload
+template<typename T> int f(T) { return 1; } int f(int) { return 2; } void mode_t() { uint8_t a = 1; out(0, f(1)); out(1, f(a)); out(2, f(1.5f)); out(3, f<int>(1)); }
+=== template static variable per instance
+template<typename T> int f() { static int n = sizeof(T); return ++n; } void mode_t() { out(0, f<uint8_t>()); out(1, f<uint8_t>()); out(2, f<int>()); out(3, f<uint8_t>()); }
+=== template with function parameter
+template<typename F> int ap(F f, int n) { int s = 0; for (int i = 0; i < n; i++) s += f(i); return s; } int sq(int x) { return x * x; } void mode_t() { int k = 3; out(0, ap([&](int i) { return i * k; }, 5)); out(1, ap(sq, 4)); out(2, ap([k](int i) mutable { return k++; }, 3)); out(3, k); }
+=== template parameter reference
+template<typename T> void sw(T& a, T& b) { T t = a; a = b; b = t; } struct P { int a; uint8_t b; }; void mode_t() { int x = 1, y = 2; sw(x, y); out(0, x * 10 + y); P p{1, 2}, q{3, 4}; sw(p, q); out(1, p.a * 10 + p.b); uint8_t t[2] = {5, 6}; sw(t[0], t[1]); out(2, t[0]); }
+=== variadic template
+template<typename... T> int sum(T... v) { return (v + ...); } void mode_t() { out(0, sum(1, 2, 3)); }
+=== auto parameters and return
+auto f(int x) { return x * 0.5f; } auto g(auto x) { return x + 1; } void mode_t() { outf(0, f(3)); out(1, g(3)); outf(2, g(1.5f)); auto x = f(5); out(3, sizeof x); auto y = S; out(4, sizeof y); y += 200; out(5, y); decltype(y) z = 300; out(6, z); }
+=== lambda captures
+void mode_t() { int a = 1, b = 2; auto v = [a, b]() { return a * 10 + b; }; auto r = [&a, &b]() { return a * 10 + b; }; auto m = [=, &a]() { a++; return b; }; a = 5; b = 6; out(0, v()); out(1, r()); out(2, m()); out(3, a); auto c = [x = a * 2, &y = b]() { y++; return x; }; a = 0; out(4, c()); out(5, b); }
+=== lambda capture array by value
+void mode_t() { int t[3] = {1, 2, 3}; auto f = [t]() { return t[0] + t[1] + t[2]; }; auto g = [=]() { return t[1]; }; t[0] = 100; t[1] = 200; out(0, f()); out(1, g()); }
+=== lambda capture struct by value
+struct P { int a; int b[2]; }; void mode_t() { P p{1, {2, 3}}; auto f = [p]() { return p.a + p.b[1]; }; auto g = [=]() { return p.b[0]; }; p.a = 100; p.b[0] = 200; p.b[1] = 300; out(0, f()); out(1, g()); }
+=== lambda static variable
+void mode_t() { auto f = []() { static int n = 0; return ++n; }; out(0, f()); out(1, f()); for (int i = 0; i < 3; i++) out(2, f()); }
+=== lambda mutable state
+void mode_t() { int n = 5; auto f = [n]() mutable { return n++; }; out(0, f()); out(1, f()); out(2, n); auto g = f; out(3, g()); out(4, f()); }
+=== lambda capture time
+void mode_t() { int n = 5; auto f = [=](int k) { return n * k; }; n = 7; out(0, f(2)); { int n = 100; out(1, f(2)); } auto g = [&](int k) { return n * k; }; n = 9; { int n = 100; out(2, g(2) + n); } }
+=== lambda returning reference and pointer
+void mode_t() { int t[3] = {1, 2, 3}; auto f = [&](int i) -> int& { return t[i]; }; f(1) = 9; out(0, t[1]); auto g = [&](int i) { return &t[i]; }; *g(2) = 8; out(1, t[2]); }
+=== lambda default arguments and nested
+void mode_t() { int k = 2; auto f = [&](int a, int b = 3) { auto g = [&](int c) { k++; return a * c + b; }; return g(k) + g(k); }; out(0, f(5)); out(1, f(5, 1)); out(2, k); }
+=== lambda early return
+void mode_t() { auto f = [](int x) { if (x < 3) return 1; for (int i = 0; i < 9; i++) if (i == x) return i * 10; return 2; }; for (int i = 0; i < 12; i++) out(i, f(i)); auto g = [&](int x) { if (x) return; out(50, x); }; g(0); g(1); }
+=== lambda passed on and stored
+int ap(int (*f)(int), int x) { return f(x) + 1; } void mode_t() { auto f = [](int x) { return x * 3; }; out(0, ap(f, 4)); int (*p)(int) = f; out(1, p(5)); }
+=== this in lambda
+struct P { int a; int go() { auto f = [this](int k) { a += k; return a; }; f(3); return f(4); } int go2() { auto f = [&]() { return a * 2; }; return f(); } }; void mode_t() { P p{1}; out(0, p.go()); out(1, p.go2()); }
+=== generic lambda
+void mode_t() { auto f = [](auto x, auto y) { return x * y; }; out(0, f(2, 3)); outf(1, f(1.5f, 2)); uint8_t a = 200; out(2, f(a, a)); }
+=== lambda immediately invoked
+void mode_t() { int x = [&]() { return S * 2; }(); out(0, x); static const int y = []() { return 7; }(); out(1, y); }

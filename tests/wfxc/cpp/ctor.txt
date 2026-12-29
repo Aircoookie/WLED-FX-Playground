@@ -1,0 +1,72 @@
+=== member with ctor
+struct A { int x; A() : x(5) {} }; struct B { A a; int y; }; static B g; void mode_t() { B b; b.y = 1; out(0, b.a.x + b.y); out(1, g.a.x); }
+=== member with default value
+struct A { int x = 5; }; struct B { A a; int y; }; static B g; void mode_t() { B b; b.y = 1; out(0, b.a.x + b.y); out(1, g.a.x); }
+=== member with default value, two levels
+struct A { int x = 5; }; struct B { A a; int y; }; struct C { B b; int z; }; static C g; void mode_t() { C c; c.z = 1; out(0, c.b.a.x + c.z); out(1, g.b.a.x); }
+=== array of members with default value
+struct A { int x = 5; }; struct B { A a[3]; int y; }; static B g; void mode_t() { B b; b.y = 1; out(0, b.a[0].x + b.a[2].x + b.y); out(1, g.a[1].x); }
+=== array of structs with ctor
+struct A { int x; A() : x(7) {} }; static A g[4]; void mode_t() { A b[3]; out(0, b[0].x + b[2].x); out(1, g[3].x); }
+=== array of structs with default
+struct A { int x = 7; int y = 2; }; static A g[4]; void mode_t() { A b[3]; out(0, b[0].x + b[2].y); out(1, g[3].x); }
+=== member object with user ctor and args
+struct A { int x; A(int v) : x(v) {} }; struct B { A a; int y; B(int v) : a(v * 2), y(v) {} }; void mode_t() { B b(4); out(0, b.a.x); out(1, b.y); }
+=== ctor body only, members with default
+struct A { int x = 5; }; struct B { A a; int y; B() { y = 3; } }; static B g; void mode_t() { B b; out(0, b.a.x); out(1, b.y); out(2, g.a.x); out(3, g.y); }
+=== aggregate init leaves defaults
+struct A { int x = 5; int y = 6; }; struct B { A a; int z = 7; }; void mode_t() { B b = {}; out(0, b.a.x); out(1, b.a.y); out(2, b.z); B c{{1}}; out(3, c.a.x); out(4, c.a.y); out(5, c.z); }
+=== aggregate brace two levels
+struct A { int x = 5; }; struct B { A a; int y; }; struct C { B b; int z; }; void mode_t() { C c{}; out(0, c.b.a.x); C d = {}; out(1, d.b.a.x); C e{{}, 4}; out(2, e.b.a.x); out(3, e.z); }
+=== temporary with member defaults
+struct A { int x = 5; }; struct B { A a; int y = 2; }; int f(const B& b) { return b.a.x * 10 + b.y; } void mode_t() { out(0, f(B())); out(1, f(B{})); out(2, f({})); out(3, B().a.x); }
+=== init order default then list
+struct P { int n = 5; int m; P() : m(n * 2) {} }; void mode_t() { P s; out(0, s.m); out(1, s.n); }
+=== init list in declaration order
+struct P { int a, b; P(int x) : b(a * 2), a(x) {} }; void mode_t() { P s(7); out(0, s.a); out(1, s.b); }
+=== init order side effects
+static int c = 0; static int nx() { return ++c; } struct P { int a, b, d; P() : d(nx()), b(nx()), a(nx()) {} }; void mode_t() { P s; out(0, s.a); out(1, s.b); out(2, s.d); }
+=== copy ctor user
+struct P { int a; P(int x) : a(x) {} P(const P& o) : a(o.a + 100) {} }; int f(P p) { return p.a; } void mode_t() { P s(1); P t = s; out(0, t.a); P u(t); out(1, u.a); out(2, f(s)); }
+=== assignment operator user
+struct P { int a; P(int x) : a(x) {} P& operator=(const P& o) { a = o.a + 100; return *this; } }; void mode_t() { P s(1), t(2); t = s; out(0, t.a); s = t = s; out(1, s.a); }
+=== assignment operator by value
+struct P { int a; P(int x) : a(x) {} P& operator=(P o) { a = o.a + 100; return *this; } }; void mode_t() { P s(1), t(2); t = s; out(0, t.a); }
+=== converting ctor
+struct P { int a; P(int x) : a(x * 3) {} }; int f(P p) { return p.a; } P g(int k) { return k; } void mode_t() { P s = 4; out(0, s.a); out(1, f(5)); out(2, g(6).a); s = 9; out(3, s.a); }
+=== ctor default args
+struct P { int a, b; P(int x = 3, int y = 4) : a(x), b(y) {} }; static P g; static P h(1); void mode_t() { P s; out(0, s.a * 10 + s.b); P t(8); out(1, t.a * 10 + t.b); out(2, g.a * 10 + g.b); out(3, h.a * 10 + h.b); P arr[2]; out(4, arr[1].b); }
+=== array of ctor objects with list
+struct P { int a; P(int x) : a(x * 3) {} }; void mode_t() { P s[3] = {1, P(2), {3}}; out(0, s[0].a); out(1, s[1].a); out(2, s[2].a); }
+=== static object with ctor in function
+static int n = 0; struct P { int a; P() : a(++n) {} }; int f() { static P p; return ++p.a; } void mode_t() { out(0, f()); out(1, f()); out(2, n); }
+=== global objects order of construction
+static int n = 0; struct P { int a; P() : a(++n) {} }; static P x, y; static int z = ++n; static P w; void mode_t() { out(0, x.a); out(1, y.a); out(2, z); out(3, w.a); }
+=== ctor calls method and member function
+struct P { int a; int b; P() { a = 4; set(); } void set() { b = a * 2; } }; void mode_t() { P p; out(0, p.b); }
+=== delegating ctor
+struct P { int a; int b; P(int x) : a(x), b(1) {} P() : P(9) { b = 7; } }; void mode_t() { P p; out(0, p.a); out(1, p.b); }
+=== ctor with this
+struct P { int a; P(int a) { this->a = a; } }; void mode_t() { P p(6); out(0, p.a); }
+=== ctor param same as member
+struct P { int a; int b; P(int a, int b) : a(a), b(b + a) {} }; void mode_t() { P p(6, 1); out(0, p.a); out(1, p.b); }
+=== member array initialised in list
+struct P { int a[3]; int k; P() : a{1, 2, 3}, k(4) {} }; void mode_t() { P p; out(0, p.a[0] + p.a[2] * 10); out(1, p.k); }
+=== member default array
+struct P { int a[4] = {1, 2}; uint8_t b[3] = {250, 251, 252}; }; static P g; void mode_t() { P p; out(0, p.a[1]); out(1, p.a[3]); out(2, p.b[2]); out(3, g.b[1]); }
+=== ctor and reference member
+struct P { int& r; P(int& x) : r(x) {} void inc() { r++; } }; void mode_t() { int v = 3; P p(v); p.inc(); out(0, v); }
+=== destructor
+static int n = 0; struct P { int a; P(int x) : a(x) {} ~P() { n = n * 10 + a; } }; void mode_t() { { P a(1); P b(2); } out(0, n); }
+=== default ctor explicit
+struct P { int a = 3; P() = default; P(int x) : a(x) {} }; static P g; void mode_t() { P p; out(0, p.a); P q(4); out(1, q.a); out(2, g.a); }
+=== value init plain struct
+struct P { int a; int b; }; void mode_t() { P p = P(); out(0, p.a); P q = {}; out(1, q.b); P r = {3}; out(2, r.a); out(3, r.b); }
+=== assignment brace
+struct P { int a = 1; int b = 2; }; void mode_t() { P p; p.a = 9; p.b = 9; p = {}; out(0, p.a); out(1, p.b); p = {5}; out(2, p.a); out(3, p.b); p = P{6, 7}; out(4, p.a); out(5, p.b); }
+=== return brace
+struct P { int a = 1; int b = 2; }; P f() { return {}; } P h() { return {7}; } void mode_t() { out(0, f().a); out(1, f().b); out(2, h().a); out(3, h().b); }
+=== new expression
+struct P { int a = 1; int b = 2; }; void mode_t() { P* p = new P; out(0, p->a); }
+=== struct in ternary
+struct P { int a = 1; int b = 2; }; void mode_t() { P p, q; q.a = 5; P r = S > 100 ? q : p; out(0, r.a); r = S < 100 ? q : p; out(1, r.a); }

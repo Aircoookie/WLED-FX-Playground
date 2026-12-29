@@ -1,0 +1,20 @@
+=== bool arithmetic 2
+void mode_t() { bool b = S; int n = 0; b = b + 1; out(0, b); b *= 0; out(1, b); b -= 1; out(2, b); b ^= 3; out(3, b); b <<= 1; out(4, b); b = 0.3f; out(5, b); b = -0.0f; out(6, b); b = S - 128; out(7, b); b = (uint8_t)256; out(8, b); int* p = &n; b = p; out(9, b); b = "x"; out(11, b); uint8_t u = 255; b = u + 1; out(12, b); b = ++u; out(13, b); bool c = n++; out(14, c); c = n--; out(15, c); out(16, n); int m = b ? 3 : 4; m += !m; out(17, m); m = (S > 5) + (I > 5) * 2; out(18, m); m = (S > 5) > (I > 500); out(19, m); m = S > 5 == true; out(20, m); m = 3 > 2 > 1; out(21, m); m = !5 + !0; out(22, m); m = !!S; out(23, m); m = -!S; out(24, m); }
+=== overload resolution by rank
+int f(int x) { return 1; } int f(unsigned x) { return 2; } int f(float x) { return 3; } int f(uint8_t x) { return 4; } int f(bool x) { return 5; } int f(int64_t x) { return 6; } int f(const char* x) { return 7; } int f(uint64_t x) { return 8; } void mode_t() { uint8_t a = 1; uint16_t b = 1; int8_t c = 1; char d = 1; out(0, f(a)); out(1, f(b)); out(2, f(c)); out(3, f(1u)); out(4, f(1.5f)); out(5, f(true)); out(6, f(1LL)); out(7, f("x")); out(8, f(a + 1)); out(9, f(1ULL)); out(10, f(a > 1)); out(11, f('a')); }
+=== sizeof does not evaluate
+int cnt = 0; int f() { cnt++; return 1; } void mode_t() { int a = 1; out(0, sizeof(a++)); out(1, a); out(2, sizeof(f())); out(3, cnt); out(6, sizeof a); out(7, sizeof(int[5])); out(8, sizeof(a) + 1); out(9, sizeof a + 1); out(10, sizeof(uint8_t) * 3); uint8_t t[7]; out(11, sizeof t); out(12, sizeof(t[0])); out(13, sizeof(&t[0])); out(14, sizeof(t + 0)); out(16, sizeof(a, (char)1)); }
+=== decltype
+int cnt = 0; int f() { cnt++; return 1; } void mode_t() { int a = 1; decltype(f()) z = 5; decltype(a) y = 2; out(3, cnt); out(4, z + y); uint8_t b = 200; decltype(b) c = b + 100; out(5, c); decltype(b + b) d = b + 100; out(6, d); }
+=== alignof
+void mode_t() { out(15, alignof(int)); }
+=== function with an unnamed unsigned parameter
+int f(unsigned) { return 2; } void mode_t() { out(0, f(1)); }
+=== function with an unnamed unsigned int parameter
+int f(unsigned int) { return 2; } void mode_t() { out(0, f(1)); }
+=== function with an unnamed const reference
+struct P { int a; }; int f(const P&) { return 2; } int g(P) { return 3; } int h(P*, int) { return 4; } void mode_t() { P p; out(0, f(p) + g(p) * 10 + h(&p, 1) * 100); }
+=== function with unsigned long
+int f(unsigned long) { return 2; } int g(signed char) { return 1; } int h(long) { return 5; } void mode_t() { out(0, f(1) + g(1) + h(3)); }
+=== prototype with unsigned
+int f(unsigned); int g(unsigned, int); void mode_t() { out(0, f(1) + g(1, 2)); } int f(unsigned x) { return x + 1; } int g(unsigned x, int y) { return x + y; }

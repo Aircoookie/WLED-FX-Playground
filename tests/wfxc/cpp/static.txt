@@ -1,0 +1,36 @@
+=== static from parameter
+int nx(int k) { static int n = k; return ++n; } void mode_t() { out(0, nx(5)); out(1, nx(50)); }
+=== static from constant local
+void mode_t() { int k = 7; static int n = k; out(0, ++n); }
+=== static from local changed later
+void mode_t() { int k = 7; k += S; static int n = k; out(0, ++n); }
+=== static from local and call
+int id(int x) { return x; } void mode_t() { int k = 7; static int n = id(k); out(0, ++n); }
+=== static from SEGMENT
+void mode_t() { static int n = S; out(0, ++n); }
+=== static from local that reads SEGMENT
+void mode_t() { int k = S; static int n = k; out(0, ++n); }
+=== static float from local
+void mode_t() { float k = S * 0.5f; static float n = k + 1; n += 1; outf(0, n); }
+=== static array from local
+void mode_t() { int k = S; static int t[3] = {k, 1, k * 2}; t[0]++; out(0, t[0]); out(1, t[2]); }
+=== static from array element
+void mode_t() { int t[2] = {4, 5}; static int n = t[1]; out(0, ++n); }
+=== static from member
+struct P { int a; int f() { static int n = a; return ++n; } }; void mode_t() { P p{5}; out(0, p.f()); }
+=== static from global variable
+static int g = 9; int f() { static int n = g; g = 100; return ++n; } void mode_t() { out(0, f()); out(1, f()); }
+=== static bool and uint8 from parameter
+int f(int k) { static bool b = k > 3; static uint8_t u = k * 100; return b * 1000 + u; } void mode_t() { out(0, f(5)); out(1, f(1)); }
+=== static pointer from parameter
+int f(int* p) { static int* q = p; return *q; } void mode_t() { static int a = 4, b = 5; out(0, f(&a)); out(1, f(&b)); }
+=== static reference from parameter
+static int a = 4, b = 5; int f(int& p) { static int& q = p; return q; } void mode_t() { out(0, f(a)); out(1, f(b)); }
+=== static in lambda from capture
+void mode_t() { int k = S; auto f = [&]() { static int n = k; return ++n; }; out(0, f()); }
+=== static struct from another
+struct P { int a, b; }; void mode_t() { P x{S, 4}; static P p = x; p.a++; out(0, p.a); out(1, p.b); }
+=== static struct with ctor from parameter
+struct P { int a; P(int k) : a(k) {} }; int f(int k) { static P p(k); return p.a++; } void mode_t() { out(0, f(5)); out(1, f(9)); }
+=== global from global
+static int g = 9; static int h = g * 2; static int k = h + S; void mode_t() { out(0, h); out(1, k); g++; }

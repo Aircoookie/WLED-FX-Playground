@@ -1,0 +1,31 @@
+=== packed attribute
+struct __attribute__((packed)) P { uint8_t a; uint32_t b; uint16_t c; }; void mode_t() { out(0, sizeof(P)); }
+=== packed used as data view
+struct __attribute__((packed)) P { uint8_t a; uint32_t b; uint16_t c; }; void mode_t() { uint8_t raw[7] = {1, 2, 3, 4, 5, 6, 7}; P* p = (P*)raw; out(0, p->b); out(1, p->c); }
+=== pragma pack 1
+#pragma pack(1)
+struct P { uint8_t a; uint32_t b; }; void mode_t() { out(0, sizeof(P)); }
+=== unnamed bit field alignment
+struct P { uint8_t a; int : 5; uint8_t b; }; void mode_t() { out(0, sizeof(P)); out(1, alignof(P)); }
+=== unnamed bit field alignment 2
+struct P { uint8_t a; int : 9; }; struct Q { P p; uint8_t b; }; void mode_t() { out(0, sizeof(P)); out(1, sizeof(Q)); }
+=== 64 bit bit field, one
+struct P { uint64_t a : 40; }; void mode_t() { P p; p.a = 0x123456789AULL; out(0, p.a); out(1, p.a >> 32); out(3, sizeof(P)); }
+=== 64 bit bit field, small
+struct P { uint64_t a : 10; uint64_t b : 10; }; void mode_t() { P p; p.a = 1000; p.b = 1001; out(0, p.a); out(1, p.b); out(3, sizeof(P)); out(4, sizeof(p.a + 1)); out(5, (p.a - 1001) < 0); }
+=== 64 bit bit field, three
+struct P { uint64_t a : 20; uint64_t b : 20; uint64_t c : 20; }; void mode_t() { P p; p.a = S; p.b = I; p.c = 7; out(0, p.a); out(1, p.b); out(2, p.c); }
+=== sizes
+struct A1 { uint8_t a; uint16_t b; uint8_t c; }; struct A2 { A1 x; uint64_t y; uint8_t z; }; struct A3 { uint8_t v[3]; }; struct A5 { bool b; float f; char c; }; void mode_t() { out(0, sizeof(A1)); out(1, sizeof(A2)); out(2, sizeof(A3)); out(4, sizeof(A5)); out(5, alignof(A2)); out(7, sizeof(A1[3])); out(8, sizeof(int*)); out(9, sizeof(long long)); out(10, sizeof(double)); out(12, sizeof(size_t)); }
+=== empty struct
+struct A4 {}; void mode_t() { out(3, sizeof(A4)); }
+=== empty struct as member
+struct A4 {}; struct A5 { A4 a; uint8_t b; }; void mode_t() { out(3, sizeof(A5)); }
+=== empty union and struct with only static
+struct A4 { static const int k = 3; }; void mode_t() { out(3, sizeof(A4)); out(4, A4::k); }
+=== wchar
+void mode_t() { out(11, sizeof(wchar_t)); }
+=== sizeof array of double and struct with double
+struct A4 { double d; uint8_t c; }; void mode_t() { out(0, sizeof(A4)); out(1, sizeof(double[3])); out(2, alignof(double)); }
+=== int64 alignment
+struct A4 { uint8_t c; int64_t d; }; void mode_t() { out(0, sizeof(A4)); A4 a[2]; out(1, (uint8_t*)&a[1].d - (uint8_t*)&a[0]); }

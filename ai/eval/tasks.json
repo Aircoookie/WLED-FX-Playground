@@ -1,0 +1,23 @@
+{
+ "about": "Requests as a WLED user would write them. Write one file per task, named <id>.cpp, into one folder. Each file is a complete effect: a function void mode_...() and its metadata string.",
+ "always": [
+  "The effect works with every number of LEDs: strips from 1 to 300 LEDs, matrices from 8x8 to 64x64, also when they are not square. The size given with a task is only the size the user has.",
+  "Speed, length of trails and number of objects are the same at every frame rate; devices run at 20 to 100 frames per second.",
+  "Every control that the request names has a label in the metadata string, and the whole range of every slider is usable.",
+  "The names of the controls: speed, intensity, custom1, custom2, custom3 are sliders, check1, check2, check3 are checkboxes.",
+  "Nothing flashes more than three times per second."
+ ],
+ "tasks": [
+  { "id": "t01", "title": "Breathing", "size": "60", "request": "Let the whole strip breathe: all LEDs together fade slowly from the background color to the main color and back again, softly and without jumps. The speed slider sets how fast. In its middle position one breath takes about 4 seconds, further to the right it is faster." },
+  { "id": "t02", "title": "Running dot", "size": "60", "request": "One single dot (one LED) in the main color runs from the first LED to the last one and then starts again at the first. All other LEDs show the background color. The speed slider sets how fast: in its middle position one pass takes about 3 seconds, further to the right it is faster." },
+  { "id": "t03", "title": "Comet", "size": "60", "request": "A comet flies over the black strip from the first LED to the last one, again and again. It has a bright head and behind it a tail that gets darker and darker towards its end. The colors come from the selected palette. The intensity slider sets the length of the tail, further to the right it is longer. The checkbox check1 reverses the direction of flight." },
+  { "id": "t04", "title": "Stars", "size": "100", "request": "Stars: at random places single LEDs slowly light up in colors of the selected palette and slowly fade out again. Where there is no star, the background color is visible. The intensity slider sets how many stars there are: a few on the left, very many on the right." },
+  { "id": "t05", "title": "Endless stripes", "size": "60", "request": "Stripes in the main color and the background color, all equally wide, run along the strip. My strip is closed to a ring, so there must not be any seam where the last LED meets the first one, whatever number of LEDs the ring has. The custom1 slider sets the width of the stripes, narrow on the left, wide on the right. The speed slider sets how fast they run." },
+  { "id": "t06", "title": "Clouds", "size": "16x16", "request": "Soft clouds in the colors of the selected palette drift slowly over the matrix and change their shape. The intensity slider zooms: large clouds at one end, small ones at the other end." },
+  { "id": "t07", "title": "Rain", "size": "16x16", "request": "Rain on a black matrix: drops in the main color fall from the top row to the bottom row, straight down, and leave a short trail that fades out. The intensity slider sets how much it rains, from a few drops to heavy rain." },
+  { "id": "t08", "title": "Rings", "size": "32x32", "request": "Rings of light in the colors of the selected palette run from the center of the matrix outwards, with dark gaps between them. They have to be round on every matrix, also on one that is not square." },
+  { "id": "t09", "title": "Fire", "size": "16x16", "request": "A fire: the flames start at the bottom row and rise. It is bright at the bottom and dark at the top, and it flickers all the time, but it does not flash. The colors come from the palette, Fire (number 35) is preset. The intensity slider sets how high the flames are." },
+  { "id": "t10", "title": "Port of Lake", "size": "60", "material": "material/lake.cpp", "request": "I like WLED's built-in effect \"Lake\" (source attached). Make a copy of it with the name \"My Lake\" as a custom effect that looks exactly the same, so that I can change it later." },
+  { "id": "t11", "title": "Volume meter", "size": "60", "request": "A volume meter that reacts to sound: the louder it is, the more LEDs light up, starting at the first LED; when it is silent, the strip is dark. The colors come from the selected palette. The intensity slider sets the sensitivity: further to the right the bar gets longer with the same sound." }
+ ]
+}

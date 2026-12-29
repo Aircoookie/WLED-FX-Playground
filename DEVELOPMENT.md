@@ -1,0 +1,85 @@
+# Development
+
+Details for building and testing. The short introduction is in [README.md](README.md).
+
+## Firmware builds
+
+All builds are WLED's normal ones of https://github.com/wled/WLED/pull/6143 (commit 2621ae49d, with the sound usermod) plus custom effects:
+
+| Firmware | Board | Engine | Build environment |
+|---|---|---|---|
+| `firmware/esp32dev_interpreter.bin` | ESP32, 4 MB | interpreter | `norm_esp32_int` |
+| `firmware/esp32dev_compiler.bin` | ESP32, 4 MB | machine code | `norm_esp32_jit` |
+| `firmware/esp32c3dev_interpreter.bin` | ESP32-C3, 4 MB, flash mode DIO | interpreter | `norm_c3_int` |
+| `firmware/esp32c6dev_4MB_interpreter.bin` | ESP32-C6, 4 MB. Built, never run on a board | interpreter | `norm_c6_int` |
+| `firmware/esp32s3_8MB_opi_interpreter.bin` | ESP32-S3 with 8 MB flash or more and octal PSRAM, for LED strips and matrices made of them. Built, never run on a board | interpreter | `norm_s3w_int` |
+| `firmware/esp32s3_8MB_opi_hub75_interpreter.bin` | ESP32-S3, 8 MB flash, octal PSRAM, HUB75 matrix (tested on a Seeed XIAO ESP32-S3 without a panel) | interpreter | `norm_s3m_int` |
+| `firmware/esp32s3_8MB_opi_hub75_compiler.bin` | the same | machine code | `norm_s3m_jit` |
+| `firmware/esp32s3_16MB_opi_hub75_interpreter.bin` | ESP32-S3, 16 MB flash, octal PSRAM, HUB75 matrix | interpreter | `norm_s3_int` |
+| `firmware/esp32s3_16MB_opi_hub75_compiler.bin` | the same | machine code | `norm_s3_jit` |
+
+Install a file at `http://<address>/update`. If WLED says that the release name does not match, tick the box to ignore that.
+
+## What is where
+
+| Folder | Content |
+|---|---|
+| `report/` | the report: comparison of all options, measurements, limits |
+| `SPEC.md`, `SPEC-ISSUES.md`, `abi.mjs`, `COSTS.md` | contract between all parts, questions and answers of the AI programs that built them (not a list of what is still open), list of the functions an effect may call, cost of a call |
+| `wfxc/`, `prelude/` | C++ compiler in JavaScript, headers with the API of `FX.cpp` and the particle systems |
+| `host/`, `sim/` | WLED's own drawing code compiled to WebAssembly, simulator around it |
+| `ide/`, `editor/` | sources of the editor, and the finished page |
+| `cli/`, `ai/` | command line tool with MCP server, reference texts, skill, guide for users, trial with AI models |
+| `device/custom_fx/` | the usermod |
+| `jit/` | the compiler from WebAssembly to machine code with its tests (`device/custom_fx/` contains the same sources) |
+| `security-review/` | prompt for an independent review of the code that runs on the chip, notes for the reviewer, `prepare.sh` makes the folder for it |
+| `patches/` | `wled.patch`: the change in the WLED core (28 lines added, 11 removed). `wled-measuring.patch`, `measuring/`: only for measuring builds. |
+| `platformio_override.ini` | the build environments that were used |
+| `package.json`, `tools.mjs` | packages for building and testing, and where the scripts look for them |
+| `tests/` | the 219 built-in effects as single files, reference pictures, tests. |
+| `research/` | AI-written notes with all sources. `<work>` in them stands for a temporary folder that is not part of this repository, and neither is topic 04 |
+
+## Build
+
+```sh
+git clone https://github.com/wled/WLED && cd WLED
+git fetch origin pull/6143/head && git checkout 2621ae49d
+git apply ../WLED-FX-Playground/patches/wled.patch
+cp -r ../WLED-FX-Playground/device/custom_fx usermods/
+cp ../WLED-FX-Playground/platformio_override.ini .
+npm ci && npm run build && pio run -e norm_esp32_int
+```
+
+The commands expect this repository next to the new clone of WLED. Use a fresh clone: the fifth line would replace a `platformio_override.ini` of your own.
+
+Environments with `wfx_`, `iram_` and `_vm` in the name are for measuring. They also need `wled-measuring.patch`, and those for the ESP32 need `patches/measuring/WFX_BENCH_4MB.csv` in `tools/`.
+`wfx_w3_esp32` compares with [wasm3](https://github.com/wasm3/wasm3): it needs `patches/measuring/bench_wasm3` in `usermods/`, and in there the files of wasm3's folder `source/` (commit 28ecb9af6 was used).
+`diag_` shows the positions of crashes at `/crash` and needs `patches/measuring/crash_report` in `usermods/`.
+
+| Build flag | Effect |
+|---|---|
+| none | machine code on ESP32, S2 and S3, interpreter on the others |
+| `-D WFX_COMPILER=0` | interpreter on all chips |
+| `-D WFX_COMPILE_RISCV` | machine code on the C3 too. An experiment, tested on one board |
+
+Page, tool and texts belong together. After a change: once `npm install` in this folder, then `npm run build` (Node.js 24 was used).
+The new page is in `ide/dist/`. Copy it to `editor/`: `cp ide/dist/fxedit.htm ide/dist/fxedit.htm.gz editor/`.
+Only after a change in `wfxc/src`, `prelude/`, `host/`, `abi.mjs` or `device/custom_fx/wfx_particles.h`: `node host/build.mjs && node wfxc/build.mjs` before that; `npm test` notices if it was forgotten. `host/` needs WLED's sources
+(`WLED=<path>/wled00`, default: `../WLED`, with the pull request above). `tools.mjs` shows how builds and tests find their tools.
+
+## Tests
+
+| Command | What it checks |
+|---|---|
+| `npm test` | compiler, simulator, comparison with the built-in effects, command line tool, documentation, and the parts of the editor that need no browser. **Not the code for the chips:** see the two `run.sh` below |
+| `node tests/sim/compare.mjs --compiler=wfxc --explain` | the 219 built-in effects: pictures of the module against WLED's own code |
+| `npm run test:particles` | particle systems: effects made by hand and random ones that use the whole interface, against WLED's own code; damaged data and overlapping arrays in the memory of an effect, with AddressSanitizer |
+| `node tests/sim/sim.test.mjs --compiler=wfxc` | simulator: memory, settings, sound, stopped effects, metadata |
+| `node --test tests/wfxc/*.test.mjs` | C++ compiler: language features, limits, messages, comparison with GCC |
+| `device/tests/run.sh` | interpreter: random programs, damaged files and attacks, on the PC and in Espressif's QEMU for five chip types |
+| `jit/tests/run.sh quick identity corpus sanitizer emulator` | the same for the translation to machine code |
+| `node ide/test/unit.mjs`, `node ide/test/browser.mjs chrome,firefox,webkit` | editor |
+| `node --test cli/tests/*.test.mjs ai/tests/*.test.mjs` | command line tool, MCP server, documentation |
+
+The tests on emulated chips need Espressif's QEMU 9.2.2 (`WFX_QEMU` names a folder with the two unpacked archives, so that `qemu-xtensa/qemu/bin/qemu-system-xtensa` and `qemu-riscv32/qemu/bin/qemu-system-riscv32` exist in it) and the toolchains of PlatformIO.
+The browser tests use the installed Chrome and Firefox, or `CHROME` and `FIREFOX`, and WebKit from Playwright.
