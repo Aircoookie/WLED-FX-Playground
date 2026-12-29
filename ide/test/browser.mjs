@@ -916,6 +916,24 @@ const tests = {
 			if (!await seen('devMessage')) await page.until(`(() => { const e = document.getElementById('toast'), r = e.getBoundingClientRect(); return getComputedStyle(e).opacity > .9 && r.top >= 0 && r.bottom <= innerHeight; })()`, 2000, 'visible message');
 		} finally { await page.resize(DESKTOP); }
 	},
+	async 'way back to WLED'({ page, address, isFile }) {
+		const back = `document.getElementById('btnBack').checkVisibility()`;
+		if (isFile) { await page.pause(300); equal(await page.eval(back), false, 'opened from disk'); return; }
+		await page.until(back);
+		await page.eval(`document.getElementById('devOff').click()`);
+		equal(await page.eval(back), true, 'after disconnecting');
+		await setText(page, effect('  SEGMENT.fill(RED); // kept'));
+		await page.until(isRunning);
+		for (const size of [{ width: 320, height: 640, mobile: true }, DESKTOP]) {
+			await page.resize(size);
+			equal(await page.eval(`(() => { const r = document.getElementById('btnBack').getBoundingClientRect(), add = document.getElementById('btnFile').getBoundingClientRect(); return r.left >= 0 && r.width >= 32 && add.right <= innerWidth; })()`), true, 'fits into ' + size.width);
+		}
+		await page.click('#btnBack');
+		await page.until(`location.pathname === '/'`);
+		await page.goTo(address);
+		await page.until(isRunning);
+		check((await page.eval(`wledfx.getSource()`)).includes('// kept'), 'the text is lost');
+	},
 	async 'phone size'({ page }) {
 		await page.resize(PHONE);
 		await setText(page, effect('  SEGMENT.fill(RED);'));

@@ -34,6 +34,7 @@ export class DevicePanel {
 			if (this.live && effect) this.send(false, effect);
 		};
 		gId('devWatch').onchange = e => this.#watch(e.target.checked);
+		gId('btnBack').onclick = () => { location.href = './'; };
 		this.leds = new LedCanvas(gId('devLeds'));
 		this.pushValues = debounce((...args) => this.#sendValues(...args), 120);
 		let polling = false;
@@ -69,6 +70,7 @@ export class DevicePanel {
 		try {
 			const { info, state } = await device.overview();
 			if (!info?.ver) throw new Error('This address does not belong to a WLED device.');
+			if (!base) gId('btnBack').hidden = false;          // WLED's own page is next to this one
 			this.device = device;
 			this.#showInfo(info, state);
 			await this.refresh();
