@@ -35,7 +35,7 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
 2. Upload the editor page [`editor/fxedit.htm.gz`](editor/fxedit.htm.gz) at `http://<address>/edit`.
 3. Open the editor with the button **Custom FX** (▷) next to the color palettes in WLED, or at `http://<address>/fxedit.htm`. Choose an example with **+** and click **Try on device**.
 
-**More effects:** [`examples/`](examples) contains ten larger effects with pictures: a model railway, a dancing stick insect, a firework show and a forest planet with a campfire for matrices, and six effects for strips, five of which also have a matrix version. Open them in the editor with **+** > **Open file ...**.
+**More effects:** [`examples/`](examples) contains eleven larger effects with pictures: a model railway, a dancing stick insect, a firework show and a forest planet with a campfire for matrices, and seven effects for strips, six of which also have a matrix version. One of them, GEQ Aurora, is made for music. Open them in the editor with **+** > **Open file ...**.
 
 **With an AI:** [Write effects with AI](ai/write-effects-with-ai.md) explains the ways for chatbots, coding agents and MCP.
 
