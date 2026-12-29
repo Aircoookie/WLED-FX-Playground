@@ -4,7 +4,7 @@ Details for building and testing. The short introduction is in [README.md](READM
 
 ## Firmware builds
 
-All builds are WLED's normal ones of https://github.com/wled/WLED/pull/6143 (commit 2621ae49d, with the sound usermod) plus custom effects:
+All builds are WLED's normal ones of https://github.com/wled/WLED/pull/6143 (commit 2621ae49d, with the sound usermod) plus custom effects and both patches below. Their version is `17.0.0-devV5fxpl`:
 
 | Firmware | Board | Engine | Build environment |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Install a file at `http://<address>/update`. If WLED says that the release name 
 | `device/custom_fx/` | the usermod |
 | `jit/` | the compiler from WebAssembly to machine code with its tests (`device/custom_fx/` contains the same sources) |
 | `security-review/` | prompt for an independent review of the code that runs on the chip, notes for the reviewer, `prepare.sh` makes the folder for it |
-| `patches/` | `wled.patch`: the change in the WLED core (28 lines added, 11 removed). `wled-ui.patch`: optional changes in WLED's web page, see [below](#custom-effects-in-wleds-web-page). `wled-measuring.patch`, `measuring/`: only for measuring builds. |
+| `patches/` | `wled.patch`: the change in the WLED core (28 lines added, 11 removed). `wled-ui.patch`: optional changes in WLED's web page and version, see [below](#custom-effects-in-wleds-web-page). `wled-measuring.patch`, `measuring/`: only for measuring builds. |
 | `platformio_override.ini` | the build environments that were used |
 | `package.json`, `tools.mjs` | packages for building and testing, and where the scripts look for them |
 | `tests/` | the 219 built-in effects as single files, reference pictures, tests. |
@@ -71,7 +71,7 @@ Only after a change in `wfxc/src`, `prelude/`, `host/`, `abi.mjs` or `device/cus
 
 ### Custom effects in WLED's web page
 
-`patches/wled-ui.patch` is independent of `wled.patch`, but needs the page of pull request 6143. The files in `firmware/` were built without it. It
+`patches/wled-ui.patch` is independent of `wled.patch`, but needs the page of pull request 6143. The files in `firmware/` contain it. It
 
 - adds the button "Custom FX" (▷) next to "Palettes". It opens the editor and is only visible if the device has the file `fxedit.htm` or `fxedit.htm.gz`
 - marks custom effects with ▷ in the effect list, and adds ▷ to the filters. The names come from `/wfx`, so other effects from usermods get no mark

@@ -30,7 +30,7 @@ index f13477272..88d85246e 100644
    "main": "tools/cdata.js",
    "directories": {
 diff --git a/wled00/data/index.css b/wled00/data/index.css
-index 41cb9b72e..a47310425 100644
+index 41cb9b72e..b3537b99a 100644
 --- a/wled00/data/index.css
 +++ b/wled00/data/index.css
 @@ -504,7 +504,7 @@ button {
@@ -42,8 +42,20 @@ index 41cb9b72e..a47310425 100644
  	height: 54px;
  	line-height: 1.5;
  	padding-bottom: 8px;
+@@ -1629,6 +1629,11 @@ dialog {
+ 	#putil .btn-s {
+ 		width: 114px;
+ 	}
++	.filter .fchkl { /* 4 filters per row */
++		margin: 0 1px;
++		padding-left: 30px;
++		padding-right: 0;
++	}
+ 	#sliders .sliderbubble {
+ 		display: none;
+ 	}
 diff --git a/wled00/data/index.htm b/wled00/data/index.htm
-index 6b7853fe3..effecd6f2 100644
+index 6b7853fe3..f1501a98e 100644
 --- a/wled00/data/index.htm
 +++ b/wled00/data/index.htm
 @@ -147,6 +147,12 @@
@@ -52,7 +64,7 @@ index 6b7853fe3..effecd6f2 100644
  			</div>
 +			<div id="btnFxEdit" class="hide">
 +				<button class="btn btn-xs" title="Custom effect editor" type="button" onclick="window.location.href=getURL('/fxedit.htm')">
-+				<i class="icons btn-icon">&#9655;</i>
++				<svg class="btn-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 5v14l11-7z"/></svg>
 +				</button>
 +				<div class="iconlabel">Custom FX</div>
 +			</div>
@@ -71,7 +83,7 @@ index 6b7853fe3..effecd6f2 100644
  			</div>
  			<div id="fxlist" class="list">
 diff --git a/wled00/data/index.js b/wled00/data/index.js
-index 11549b74e..43e4c18df 100644
+index 11549b74e..542861ac5 100644
 --- a/wled00/data/index.js
 +++ b/wled00/data/index.js
 @@ -18,6 +18,7 @@ var tr = 7;
@@ -98,34 +110,39 @@ index 11549b74e..43e4c18df 100644
  		} catch(e) {
  			showToast("Init failed: " + e, true);
  		}
-@@ -544,6 +547,26 @@ async function loadPalettes(retry=0) {
+@@ -544,6 +547,31 @@ async function loadPalettes(retry=0) {
  	});
  }
  
++// Fetches something that is not on every device. Returns null if it does not exist, tries again if the device is busy
++async function fetchOptional(path, method = 'get', retry = 0) {
++	try {
++		const res = await fetch(getURL(path), {method: method});
++		if (res.status === 404) return null;
++		if (!res.ok) throw new Error(res.status);
++		return method === 'get' ? await res.json() : res;
++	} catch(e) {
++		if (retry >= 5) return null;
++		await new Promise((resolve) => setTimeout(resolve, 100));
++		return fetchOptional(path, method, retry+1);
++	}
++}
++
 +// Gets the names of custom effects. The list stays empty if the firmware has no custom_fx usermod
 +async function loadCustomFX() {
-+	try {
-+		const res = await fetch(getURL('/wfx'), {method: 'get'});
-+		customFx = res.ok ? (await res.json()).fx.map((ef) => ef.name) : [];
-+	} catch(e) {
-+		customFx = [];
-+	}
++	const json = await fetchOptional('/wfx');
++	customFx = ((json && json.fx) || []).map((ef) => ef.name);
 +}
 +
 +// Shows the "Custom FX" button if the custom effect editor is in the file system
 +async function showFxEditor() {
-+	try {
-+		const res = await fetch(getURL('/fxedit.htm'), {method: 'head'});
-+		gId('btnFxEdit').classList.toggle('hide', !res.ok);
-+	} catch(e) {
-+		console.log("No custom effect editor.", e);
-+	}
++	gId('btnFxEdit').classList.toggle('hide', !await fetchOptional('/fxedit.htm', 'head'));
 +}
 +
  async function loadFX(retry=0) {
  	return new Promise((resolve) => {
  		fetch(getURL('/json/fxmap'), {method: 'get'})
-@@ -932,6 +955,7 @@ function populateEffects()
+@@ -932,6 +960,7 @@ function populateEffects()
  			if (m.includes('v')) nm += "&#9834;"; // volume effects
  			if (m.includes('f')) nm += "&#9835;"; // frequency effects
  		}

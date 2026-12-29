@@ -33,7 +33,7 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
 
    The `_compiler.bin` files for ESP32 and S3 use machine code instead. They are faster but more experimental.
 2. Upload the editor page [`editor/fxedit.htm.gz`](editor/fxedit.htm.gz) at `http://<address>/edit`.
-3. Open `http://<address>/fxedit.htm`, choose an example with **+** and click **Try on device**.
+3. Open the editor with the button **Custom FX** (▷) next to the color palettes in WLED, or at `http://<address>/fxedit.htm`. Choose an example with **+** and click **Try on device**.
 
 **More effects:** [`examples/`](examples) contains eight larger effects with pictures: a model railway, a dancing stick insect and a firework show for matrices, and five effects for strips, four of which also have a matrix version. Open them in the editor with **+** > **Open file ...**.
 
