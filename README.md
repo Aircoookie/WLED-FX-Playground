@@ -64,7 +64,7 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
 ## Limitations
 
 - **Effects that don't compile:** Chase, Chase Rainbow, Chase Rainbow White, Chase Random, Morse Code, Scrolling Text and Copy Segment use parts of WLED that custom effects can't reach. Image is not supported either.
-- **Chips:** tested on one ESP32, one C3 and two S3 boards. S2, C5, C6 and P4 have never run on real chips. ESP8266 is not supported.
+- **Chips:** tested on two ESP32, one C3 and two S3 boards. S2, C5, C6 and P4 have never run on real chips. ESP8266 is not supported.
 - **Size:** an effect can have up to 32 kB of compiled code (64 kB with its source text) and use 64 kB of memory. Two very large effects don't fit on a C3 at the same time.
 - **Uploading** only works if the editor is opened from the device itself. WLED refuses uploads from a local file or an internet page.
 - **Browsers:** tested with Chrome, Firefox and WebKit on a PC, not with Safari or on real phones.
