@@ -100,7 +100,7 @@ The emulator does not show this, only a board does.
 - If IDF libraries without `ESP_SYSTEM_MEMPROT_FEATURE` / `ESP_SYSTEM_PMP_IDRAM_SPLIT` are used, the heap works everywhere, without pool and DMA.
 - Call `wfxNewBudget()` before each frame of a segment. Host functions that take long (blur, fill, circles) must call `wfxCheckTime()`: thousands of calls without a loop are not stopped otherwise.
 - To check a real chip: `tests/idf/run.sh esp32c3` leaves `tmp/idf/esp32c3/flash.bin` (4 MB, for address 0). It runs the checks of the ESP-IDF row above, including misaligned addresses, and prints to UART and USB.
-- The limit of 80 ms is tight for soft float: julia takes 51 ms for 32x32 on the real C3 (built-in 50 ms), so about 200 ms for 64x64 (calculated). The built-in effect is equally slow, but nobody stops it.
+- The time limit (120 ms) is tight for soft float: julia takes 51 ms for 32x32 on the real C3 (built-in 50 ms), so about 200 ms for 64x64 (calculated). The built-in effect is equally slow, but nobody stops it.
 - Fallback without executable memory: `wfxCompile()` returns "no executable memory", then the coordinator's interpreter can run the same module (`-D WFX_VM`, `device/custom_fx/wfx_vm.cpp`).
 
 ## Known limits

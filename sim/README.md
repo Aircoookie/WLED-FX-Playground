@@ -47,7 +47,7 @@ First run `node tests/ref/make.mjs` (7 s): `settings.test.mjs` and `diff.mjs <ef
 
 ## Known limits
 - 8 effects cannot work with ABI 1: Copy Segment (other segments), four Chase effects (`SEGMENT.mode`), Morse Code and Scrolling Text (segment name, fonts), Image (files).
-- An endless loop ends with trap 3 after 10 million loops and calls, or 1 s. The device allows 80 ms of its own processor time and switches the effect off after the third time. Time here says nothing about time on the device.
+- An endless loop ends with trap 3 after 10 million loops and calls, or 1 s. The device allows 120 ms of its own processor time and switches the effect off after the third time. Time here says nothing about time on the device.
 - Accesses behind the effect's memory, but below 64 kB, do not trap; `stats().strayWrite` reports writes. Above 64 kB: trap 4. Too large numbers in float to integer conversions of clang modules: trap 5. The device has neither trap.
 - `validate.js` checks the limits of SPEC section 2 (`LIMITS`). It does not know the size of the native code or the free memory of a device, so a very large effect can still be refused there.
 - `random`, `millis()` and simulated sound repeat exactly here, on a device they do not. WebKit gives no position for traps.
