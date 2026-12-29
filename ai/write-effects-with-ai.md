@@ -116,7 +116,7 @@ Say what you see, not how to program it: shape, movement, colors, what the slide
 
 ## Flashing lights
 
-**Fast flashing can trigger seizures in some people**, also in people who never had one. `wledfx` measures the brightness changes in its simulation and refuses to show an effect with more than three flashes per second on a device until you agree ([WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) uses the same limit). This is an estimate for the settings that were tried, not a guarantee: another speed or your music can flash faster. Try new effects with low brightness, and tell others in the room.
+**Fast flashing can trigger seizures in some people**, also in people who never had one. `wledfx` measures the brightness changes in its simulation and refuses to show an effect with more than three flashes per second on a device until you agree ([WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) uses the same limit). This is an estimate for the settings that were tried, not a guarantee: another speed or your music can flash faster. The editor and the device itself do not check this. Try new effects with low brightness, and tell others in the room.
 
 ## Before you store an effect of somebody else
 
