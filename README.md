@@ -35,7 +35,7 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
 2. Upload the editor page [`editor/fxedit.htm.gz`](editor/fxedit.htm.gz) at `http://<address>/edit`.
 3. Open `http://<address>/fxedit.htm`, choose an example with **+** and click **Try on device**.
 
-**More effects:** [`examples/`](examples) contains a model railway for a 64×64 matrix and five effects for strips, four of which also have a matrix version. Open them in the editor with **+** > **Open file ...**.
+**More effects:** [`examples/`](examples) contains eight larger effects with pictures: a model railway, a dancing stick insect and a firework show for matrices, and five effects for strips, four of which also have a matrix version. Open them in the editor with **+** > **Open file ...**.
 
 **With an AI:** [Write effects with AI](ai/write-effects-with-ai.md) explains the ways for chatbots, coding agents and MCP.
 

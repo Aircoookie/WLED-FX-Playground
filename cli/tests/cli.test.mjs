@@ -211,8 +211,9 @@ test('all examples are free of errors, warnings and notes', async () => {
 // Notes are allowed here: some of these effects draw beyond the edges on purpose, or change only after a while
 test('the effects in the folder examples have no errors and no warnings', async () => {
 	const folder = fileURLToPath(new URL('../../examples/', import.meta.url)), files = readdirSync(folder).filter(file => file.endsWith('.cpp'));
-	assert.ok(files.includes('model-railway.cpp') && files.length >= 6);
-	await Promise.all(files.flatMap(file => (file === 'model-railway.cpp' ? ['64x64'] : ['60', '32x32']).map(async size => {
+	assert.ok(files.length >= 8);
+	// a size at the end of the file name is the only one that the effect is made for
+	await Promise.all(files.flatMap(file => (/_(\d+x\d+)\.cpp$/.exec(file)?.slice(1) ?? ['60', '32x32']).map(async size => {
 		const r = await run(['check', folder + file, '--json', '--strict', '--size', size]);
 		assert.deepEqual([r.code, r.json.ok], [0, true], `${file} ${size}: ${r.text}`);
 	})));
