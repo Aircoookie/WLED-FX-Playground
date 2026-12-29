@@ -18,8 +18,9 @@ const nameIn = text => /_data_FX_MODE_\w{1,60}\s{0,9}\[\s{0,9}\][^="]{0,60}=\s{0
 export class Documents {
 	// onOpen(): another effect is shown
 	// readModule(wasm) -> { source, meta }
-	constructor({ store, editor, examples, readModule, onOpen }) {
-		Object.assign(this, { store, editor, examples, readModule, onOpen });
+	// layout() -> LED layout of the preview, for new effects
+	constructor({ store, editor, examples, readModule, onOpen, layout }) {
+		Object.assign(this, { store, editor, examples, readModule, onOpen, layout });
 		this.active = null;
 		gId('filePick').onchange = e => { this.openFiles([...e.target.files]); e.target.value = ''; };   // clearing the field also empties its list
 		addEventListener('hashchange', () => this.#openShared());
@@ -66,6 +67,12 @@ export class Documents {
 		if (old?.example && extra.example && old.text === old.fresh) { this.store.forget(old.id); this.show(); }
 		return doc;
 	}
+	// Starts from scratch, on the LEDs that the preview shows now
+	addEmpty() {
+		const layout = this.layout(), unused = this.store.docs.find(x => x.text === EMPTY);
+		if (unused && unused !== this.active) { unused.layout = layout; this.store.save(unused); }   // add() opens this one again
+		this.add(EMPTY, { layout });
+	}
 	open(doc) {
 		this.store.starting = doc.id;
 		this.keepView();
@@ -84,7 +91,7 @@ export class Documents {
 		if (doc !== this.active) { this.show(); return; }
 		this.active = null;
 		if (this.store.docs.length) this.open(this.store.docs[Math.min(i, this.store.docs.length - 1)]);
-		else this.add(EMPTY);
+		else this.addEmpty();
 	}
 
 	// Draws the tabs
@@ -100,7 +107,7 @@ export class Documents {
 
 	fillMenu(menu, app) {
 		const item = (name, onclick, note) => el('button', { type: 'button', role: 'menuitem', onclick }, name, note ? el('small', { textContent: note }) : null);
-		menu.replaceChildren(item('Empty effect', () => this.add(EMPTY)), item('Open file ...', () => gId('filePick').click(), '.cpp or .wfx'), item('Paste code ...', () => gId('aiPaste').click()),
+		menu.replaceChildren(item('Empty effect', () => this.addEmpty()), item('Open file ...', () => gId('filePick').click(), '.cpp or .wfx'), item('Paste code ...', () => gId('aiPaste').click()),
 			el('h2', { textContent: 'Examples' }), ...this.examples.map(e => item(e.title, () => app.openExample(e.name), `${e.matrix ? 'Matrix' : 'Strip'}. ${e.description}`)),
 			...this.store.closed.length ? [el('h2', { textContent: 'Recently closed' }), ...this.store.closed.slice(0, 8).map(c => item(c.name, () => { const doc = this.store.reopen(c.id); if (doc) this.open(doc); }))] : []);
 	}

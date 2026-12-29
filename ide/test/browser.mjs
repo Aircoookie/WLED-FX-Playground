@@ -236,6 +236,33 @@ const tests = {
 		await page.pause(300);
 		equal(await page.eval(`document.getElementById('stopped').hidden`), true, 'runs with 64 x 64');
 	},
+	async 'a new effect keeps the size of the preview'({ page }) {
+		const set = (id, value) => page.eval(`(() => { const e = document.getElementById('${id}'); e.value = ${value}; e.dispatchEvent(new Event('change')); })()`);
+		const layout = `[document.getElementById('layMatrix').checked, ...['layWidth', 'layHeight', 'layLength', 'layMap'].map(id => document.getElementById(id).value)]`;
+		const active = `document.querySelector('#tabs .active [role=tab]').textContent`;
+		const addEmpty = async () => {
+			await page.click('#btnAdd');
+			await page.eval(`[...document.querySelectorAll('[role=menuitem]')].find(e => e.textContent === 'Empty effect').click()`);
+			await page.until(`${active} === 'My Effect' && !!document.getElementById('ct_ix') && ${isRunning}`);   // the slider: the others have none, so the preview shows this effect
+		};
+		await newTab(page, effect('  SEGMENT.fill(RED);', 'Size A@;;;12'));
+		await page.until(`${active} === 'Size A' && !document.getElementById('ct_ix') && ${isRunning}`);
+		await page.click('#layStrip');
+		await set('layLength', 29);
+		await page.click('#layMatrix');
+		await set('layWidth', 48); await set('layHeight', 24);
+		await addEmpty();
+		equal(await page.eval(layout), [true, '48', '24', '29', '0'], 'after a matrix');
+		equal(await page.eval(`document.getElementById('stopped').hidden`), true, 'runs on the matrix');
+		// the unused empty effect is opened again, now after a strip
+		await newTab(page, effect('  SEGMENT.fill(BLUE);', 'Size B@;;;12'));
+		await page.until(`${active} === 'Size B' && !document.getElementById('ct_ix') && ${isRunning}`);
+		await page.click('#layStrip');
+		await addEmpty();
+		equal(await page.eval(layout), [false, '48', '24', '29', '0'], 'after a strip');
+		await page.click('#layMatrix');
+		for (const id of ['layWidth', 'layHeight']) await set(id, 16);
+	},
 	async 'largest matrix'({ page }) {
 		await setText(page, effect('  SEGMENT.fill(RED);'));
 		const set = (id, value) => page.eval(`(() => { const e = document.getElementById('${id}'); e.value = ${value}; e.dispatchEvent(new Event('change')); return e.value; })()`);
