@@ -9,3 +9,7 @@ __pycache__/
 device-backups/
 cfg.json
 wsec.json
+
+# Local files for the security review: addresses of the own boards, test fix for WLED's WebSocket bug
+security-review/BOARDS.md
+security-review/websocket-lock-test.patch

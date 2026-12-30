@@ -26,13 +26,14 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
    |---|---|
    | ESP32, 4 MB | `esp32dev_interpreter.bin` |
    | ESP32-C3, 4 MB | `esp32c3dev_interpreter.bin` |
+   | ESP32-S2, 4 MB flash, with PSRAM (e.g. LOLIN S2 mini) | `esp32s2_4MB_interpreter.bin` |
    | ESP32-S3, 8 MB flash or more, octal PSRAM, LED strips (never run on a board) | `esp32s3_8MB_opi_interpreter.bin` |
    | ESP32-S3, 8 MB flash, octal PSRAM, HUB75 matrix | `esp32s3_8MB_opi_hub75_interpreter.bin` |
    | ESP32-S3, 16 MB flash, octal PSRAM, HUB75 matrix | `esp32s3_16MB_opi_hub75_interpreter.bin` |
    | ESP32-C6, 4 MB | `esp32c6dev_4MB_interpreter.bin` |
    | ESP32-C5, 8 MB flash, with PSRAM (experimental) | `esp32c5dev_8MB_qspi_interpreter.bin` |
 
-   The `_compiler.bin` files for ESP32 and S3 use machine code instead. They are faster but more experimental.
+   The `_compiler.bin` files for ESP32, S2 and S3 use machine code instead. They are faster but more experimental.
 2. Upload the editor page [`editor/fxedit.htm.gz`](editor/fxedit.htm.gz) at `http://<address>/edit`.
 3. Open the editor with the button **Custom FX** (▷) next to the color palettes in WLED, or at `http://<address>/fxedit.htm`. Choose an example with **+** and click **Try on device**.
 
@@ -54,18 +55,25 @@ The browser compiles the effect to a small WebAssembly file. The ESP32 runs this
 
 **Speed:** effects take on average 1.3 to 1.5 times as long as the built-in ones in the interpreter (slowest effect 5.0 times), and 1.00 to 1.05 times with machine code on ESP32 and S3 (slowest 1.3 times). Particle effects on LED strips are slower: about 2 times in the interpreter and 1.3 to 1.4 times with machine code. All measurements and the comparison with other solutions are in the [report](report/index.html) (download it to view it).
 
+## Plan for WLED
+
+- **WLED's core** gets only small changes: [pull request 6143](https://github.com/wled/WLED/pull/6143), which is still open, and a few general hooks for effects that are added at run time (now [`patches/wled.patch`](patches/wled.patch)).
+- **A usermod in the WLED repository** contains the rest of the firmware part and the client: the list of functions for effects, their C++ headers, the drawing code of the preview and the editor. So one pull request can change them together, and WLED's CI builds and tests them.
+- **An own repository** for the C++ compiler `wfxc`. WLED uses a fixed version of it.
+- **Step 1: interpreter** on all ESP32 chips.
+- **Step 2: machine code** on ESP32, S2 and S3, after a thorough security review. It is worth it on large matrices: at 128×64, heavy effects ran 3 to 5 times as fast as interpreted.
+- **One engine per build**, selected with a [build flag](DEVELOPMENT.md#one-engine-per-build).
+
 ## Open decisions
 
 - **Maintenance:** who looks after about 22,000 lines of new code? About 2,100 of them are in the firmware with the interpreter, and 1,900 more with machine code.
-- **Engine:** start with the interpreter only, as recommended, or also with machine code?
 - **Security review:** who does it, and what must be fixed before a release? [`security-review/`](security-review) contains a prompt and notes for it.
-- **Way into WLED:** the prototype builds on [WLED pull request 6143](https://github.com/wled/WLED/pull/6143), which is still open, and changes a few lines of the core ([`patches/wled.patch`](patches/wled.patch)). The usermod could go into WLED, while editor and compiler stay in their own repository.
 - **More functions for effects:** segment names and text drawing are missing, for example.
 
 ## Limitations
 
 - **Effects that don't compile:** Chase, Chase Rainbow, Chase Rainbow White, Chase Random, Morse Code, Scrolling Text and Copy Segment use parts of WLED that custom effects can't reach. Image is not supported either.
-- **Chips:** tested on two ESP32, one C3, one C5, one C6 and two S3 boards. S2 and P4 have never run on real chips. WLED itself still calls its C5 builds experimental. ESP8266 is not supported.
+- **Chips:** tested on two ESP32, one S2, one C3, one C5, one C6 and two S3 boards. The P4 has never run on a real chip. WLED itself still calls its C5 builds experimental. ESP8266 is not supported.
 - **Size:** an effect can have up to 32 kB of compiled code (64 kB with its source text) and use 64 kB of memory. Two very large effects don't fit on a C3 at the same time.
 - **Uploading** only works if the editor is opened from the device itself. WLED refuses uploads from a local file or an internet page.
 - **Browsers:** tested with Chrome, Firefox and WebKit on a PC, not with Safari or on real phones.

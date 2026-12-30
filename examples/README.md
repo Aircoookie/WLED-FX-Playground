@@ -41,6 +41,22 @@ Time per frame in ms:
 - The C3 stays below 27 frames per second at this size, even with a plain color. It has only four parallel outputs, so each of them had to drive 1024 LEDs.
 - At 32×32, the C3 and C6 reach at least 34 frames per second with all of these effects (Model Railway was not tried). At 64×32, the ESP32 reaches at least 24 and the C5 at least 18.
 
+WLED allows at most 2048 LEDs on the S2. Time per frame in ms on a LOLIN S2 mini:
+
+| S2 | 32×32, interpreter | 32×32, machine code | 64×32, interpreter | 64×32, machine code |
+|---|---|---|---|---|
+| GEQ Aurora | 21 | 6.2 | 30 | 8.4 |
+| Pond | 8.0 | 2.2 | 18 | 3.6 |
+| Campfire Planet | 24 | 7.5 | 31 | 11 |
+| Stickbug | 7.9 | 3.0 | 8.0 | 3.1 |
+| Thunderstorm | 4.0 | 1.6 | 9.3 | 3.3 |
+| Rush Hour | 2.0 | 1.1 | 4.3 | 2.3 |
+| Firework Frenzy | 5.2 | 5.1 | 8.7 | 8.1 |
+| Elastic Collisions | 2.2 | 0.6 | 3.0 | 1.1 |
+| Fireflies | 1.2 | 0.5 | 1.4 | 0.9 |
+
+With the interpreter, it reaches at least 33 frames per second at 32×32 and 24 at 64×32, with machine code at least 40 at both sizes.
+
 Frames per second on a larger matrix:
 
 | 128×64 | S3, machine code | S3, interpreter | ESP32 with PSRAM, interpreter |

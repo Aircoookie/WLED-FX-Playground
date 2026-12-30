@@ -13,6 +13,8 @@ All builds are WLED's normal ones of https://github.com/wled/WLED/pull/6143 (com
 | `firmware/esp32c3dev_interpreter.bin` | ESP32-C3, 4 MB, flash mode DIO | interpreter | `norm_c3_int` |
 | `firmware/esp32c6dev_4MB_interpreter.bin` | ESP32-C6, 4 MB | interpreter | `norm_c6_int` |
 | `firmware/esp32c5dev_8MB_qspi_interpreter.bin` | ESP32-C5, 8 MB flash, quad PSRAM. Experimental like WLED's own C5 builds, tested on one board | interpreter | `norm_c5_int` |
+| `firmware/esp32s2_4MB_interpreter.bin` | ESP32-S2, 4 MB flash, with PSRAM, e.g. LOLIN S2 mini | interpreter | `norm_s2_int` |
+| `firmware/esp32s2_4MB_compiler.bin` | the same | machine code | `norm_s2_jit` |
 | `firmware/esp32s3_8MB_opi_interpreter.bin` | ESP32-S3 with 8 MB flash or more and octal PSRAM, for LED strips and matrices made of them. Built, never run on a board | interpreter | `norm_s3w_int` |
 | `firmware/esp32s3_8MB_opi_hub75_interpreter.bin` | ESP32-S3, 8 MB flash, octal PSRAM, HUB75 matrix (tested on a Seeed XIAO ESP32-S3 without a panel) | interpreter | `norm_s3m_int` |
 | `firmware/esp32s3_8MB_opi_hub75_compiler.bin` | the same | machine code | `norm_s3m_jit` |
@@ -64,6 +66,16 @@ Environments with `wfx_`, `iram_` and `_vm` in the name are for measuring. They 
 | none | machine code on ESP32, S2 and S3, interpreter on the others |
 | `-D WFX_COMPILER=0` | interpreter on all chips |
 | `-D WFX_COMPILE_RISCV` | machine code on the C3 too. An experiment, tested on one board |
+| `-D WFX_VM` | adds the interpreter to a build with machine code. Only for measuring |
+
+### One engine per build
+
+On chips that can do both (ESP32, S2 and S3), `WFX_COMPILER` selects the engine when the firmware is built. A normal build never contains both: whether a chip can run machine code depends on the memory protection in the ESP-IDF libraries, and that is known at build time. A second engine as fallback would only waste about 15 kB of flash. The effect files are the same for both engines.
+
+- If there is not enough executable memory left for an effect, the device refuses it with a message. This matters most on the S2: machine code needs internal RAM, while the interpreter can use PSRAM. In an endurance test on a LOLIN S2 mini (2048 LEDs, four segments, many large effects), about every sixth upload was refused with machine code and none with the interpreter.
+- C3, C5, C6 and P4 keep the interpreter. Machine code would have to work around their memory protection, and on C3, C5 and C6 it would also reserve 16 kB of RAM.
+- **Still to do for step 2:** the build must fail if machine code is selected and the libraries have memory protection (`CONFIG_ESP_SYSTEM_MEMPROT_FEATURE` or `CONFIG_ESP_SYSTEM_PMP_IDRAM_SPLIT`). Now, ESP32, S2 and S3 only notice it when they load an effect.
+- **To examine before the security review:** a stop flag that every loop checks, instead of overwriting the code of a running loop. It would be simpler, but costs some speed.
 
 Page, tool and texts belong together. After a change: once `npm install` in this folder, then `npm run build` (Node.js 24 was used).
 The new page is in `ide/dist/`. Copy it to `editor/`: `cp ide/dist/fxedit.htm ide/dist/fxedit.htm.gz editor/`.

@@ -10,7 +10,7 @@ The first version only knew Xtensa with floating point unit. This one has a comm
 | 3 RISC-V ilp32 | C3, C5, C6 | helper functions | QEMU; real C3 (coordinator). C5 and C6 only QEMU |
 | 4 RISC-V ilp32f | P4 | instructions | QEMU |
 
-**S2, C5, C6 and P4 have never run on a real chip. QEMU counts instructions, not clock cycles, and has no caches and no C3 memory protection (PMS).**
+**Machine code for C5, C6 and P4 has never run on a real chip. QEMU counts instructions, not clock cycles, and has no caches and no C3 memory protection (PMS).**
 
 `src/wfx_compiler.h` lists the files, `wfx_jit.h` and `wfx_rt.h` are the interface. `device/custom_fx` contains the same files since 15:48 (check: `cmp`). There the coordinator selects the engine in `wfx_jit.h`:
 compiler on ESP32, S2 and S3, interpreter (`wfx_vm.cpp`) on RISC-V. `-D WFX_COMPILE_RISCV` selects the compiler there too, as in all tests here; `-D WFX_VM` adds the interpreter to the compiler.
@@ -101,7 +101,7 @@ The emulator does not show this, only a board does.
 - Call `wfxNewBudget()` before each frame of a segment. Host functions that take long (blur, fill, circles) must call `wfxCheckTime()`: thousands of calls without a loop are not stopped otherwise.
 - To check a real chip: `tests/idf/run.sh esp32c3` leaves `tmp/idf/esp32c3/flash.bin` (4 MB, for address 0). It runs the checks of the ESP-IDF row above, including misaligned addresses, and prints to UART and USB.
 - The time limit (120 ms) is tight for soft float: julia takes 51 ms for 32x32 on the real C3 (built-in 50 ms), so about 200 ms for 64x64 (calculated). The built-in effect is equally slow, but nobody stops it.
-- Fallback without executable memory: `wfxCompile()` returns "no executable memory", then the coordinator's interpreter can run the same module (`-D WFX_VM`, `device/custom_fx/wfx_vm.cpp`).
+- Without executable memory `wfxCompile()` returns "no executable memory", and the effect is refused. There is no fallback to the interpreter: a normal build contains one engine (see `DEVELOPMENT.md`). `-D WFX_VM` puts both into one build, only for measuring.
 
 ## Known limits
 
